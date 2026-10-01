@@ -5,5 +5,17 @@ services:
       - '3000:3000'
     environment:
       PORT: 3000
+      DB_URL: postgresql://user:pass@db:5432/manga-tracker
     volumes:
-      - .:/app
+      - .:/app # mount point for code
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+      POSTGRES_DB: manga-tracker
+    volumes:
+    - postgres_data:/var/lib/postgresql/data
