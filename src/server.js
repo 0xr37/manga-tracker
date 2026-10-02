@@ -1,4 +1,5 @@
 const express = require('express');
+const {logRequest} = require('middleware/httplog.js');
 const PORT = process.env.PORT || 3000;
 
 const app = express();
