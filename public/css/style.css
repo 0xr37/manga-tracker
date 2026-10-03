@@ -1,0 +1,162 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f5f5;
+    color: #222;
+    line-height: 1.5;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Navigation */
+
+header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #dddddd;
+}
+
+nav {
+    padding: 1rem;
+}
+
+nav > a {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: bold;
+    margin-bottom: 0.75rem;
+}
+
+nav div {
+    display: flex;
+    gap: 1rem;
+}
+
+/* Hero */
+
+.hero {
+    padding: 3rem 1rem;
+    text-align: center;
+}
+
+.hero h1 {
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+}
+
+.hero p {
+    max-width: 600px;
+    margin: 0 auto 1.5rem;
+    color: #666666;
+}
+
+.search-form {
+    display: flex;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.search-form input {
+    width: 100%;
+    padding: 0.8rem;
+    border: 1px solid #cccccc;
+    border-radius: 6px 0 0 6px;
+    font-size: 1rem;
+}
+
+.search-form button {
+    padding: 0.8rem 1.2rem;
+    border: none;
+    border-radius: 0 6px 6px 0;
+    cursor: pointer;
+}
+
+/* Popular Manga */
+
+.popular-section {
+    padding: 1rem;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.manga-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.manga-card {
+    background-color: #ffffff;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.manga-cover {
+    aspect-ratio: 2 / 3;
+    background-color: #dddddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.manga-info {
+    padding: 0.75rem;
+}
+
+.manga-info h3 {
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+}
+
+.manga-info p {
+    color: #666666;
+    font-size: 0.85rem;
+    margin-bottom: 0.25rem;
+}
+
+/* Tablet */
+
+@media (min-width: 600px) {
+    .manga-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+
+/* Desktop */
+
+@media (min-width: 900px) {
+    nav,
+    .popular-section {
+        max-width: 1200px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    nav > a {
+        margin-bottom: 0;
+    }
+
+    .manga-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 1.25rem;
+    }
+}
