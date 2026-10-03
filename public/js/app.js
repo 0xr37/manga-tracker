@@ -27,8 +27,10 @@ const mangaList = [
 ];
 
 const mangaGrid = document.getElementById("manga-grid");
+const searchForm = document.querySelector(".search-form");
+const searchInput = document.getElementById("manga-search");
 
-function displayManga(manga) {
+function createMangaCard(manga) {
     const card = document.createElement("article");
 
     card.classList.add("manga-card");
@@ -48,4 +50,22 @@ function displayManga(manga) {
     mangaGrid.appendChild(card);
 }
 
-mangaList.forEach(displayManga);
+function displayManga(manga) {
+    mangaGrid.innerHTML = "";
+
+    manga.forEach(createMangaCard);
+}
+
+searchForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const searchTerm = searchInput.value.trim().toLowerCase();
+
+    const results = mangaList.filter(function(manga) {
+        return manga.title.toLowerCase().includes(searchTerm);
+    });
+
+    displayManga(results);
+});
+
+displayManga(mangaList);
