@@ -3,8 +3,9 @@ const pool = require('../db');
 
 exports.getManga = async (req, res) => {
     try{
-        const result = pool.query('
-            SELECT * from manga');
+        const result = pool.query(
+            "SELECT * from manga"
+        );
 
         if (result.length > 0){
             return res.json(result)

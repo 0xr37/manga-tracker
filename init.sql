@@ -1,41 +1,61 @@
 CREATE TABLE users (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id SERIAL PRIMARY KEY,
     username VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
+    pfp_url VARCHAR(500),
+    state VARCHAR(20) NOT NULL CHECK (state IN ('Public', 'Private')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE manga (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
     author VARCHAR(255),
     total_chapters INT CHECK (total_chapters IS NULL OR total_chapters >= 0),
     description TEXT,
     cover_image_url VARCHAR(500),
-    status ENUM('Ongoing', 'Completed') DEFAULT 'Ongoing',
+    status VARCHAR(20) DEFAULT 'Ongoing'
+        CHECK (status IN ('Ongoing', 'Completed')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE popular_manga_cache (
+    cache_key TEXT PRIMARY KEY,
+    manga_data JSONB NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
 CREATE TABLE manga_reference (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	AniList_ID INT CHECK (AniList_ID >= 0),
-	MAL_ID INT CHECK (MAL_ID >= 0)
-)
+    id SERIAL PRIMARY KEY,
+    AniList_ID INT CHECK (AniList_ID >= 0),
+    MAL_ID INT CHECK (MAL_ID >= 0)
+);
+
+CREATE TABLE genres (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+
+    UNIQUE (name),
+    UNIQUE (slug)
+);
 
 CREATE TABLE user_manga (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id SERIAL PRIMARY KEY,
     user_id INT NOT NULL,
     manga_id INT NOT NULL,
-    status ENUM('Reading', 'Completed', 'Paused', 'Planning') NOT NULL,
+    status VARCHAR(20) NOT NULL
+        CHECK (status IN ('Reading', 'Completed', 'Paused', 'Planning')),
     chapters_read INT NOT NULL DEFAULT 0 CHECK (chapters_read >= 0),
     started_date DATE,
     completed_date DATE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (manga_id) REFERENCES manga(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_user_manga (user_id, manga_id)
+    UNIQUE (user_id, manga_id)
 );
 
 CREATE TABLE manga_genres (
@@ -45,52 +65,51 @@ CREATE TABLE manga_genres (
     PRIMARY KEY (manga_id, genre_id),
 
     FOREIGN KEY (manga_id) REFERENCES manga(id) ON DELETE CASCADE,
-    FOREIGN KEY (genre_id) REFERENCES genres(id) ON DELETE CASCADE,
-
-    INDEX idx_manga_genres_genre (genre_id)
+    FOREIGN KEY (genre_id) REFERENCES genres(id) ON DELETE CASCADE
 );
 
-CREATE TABLE genres (
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100) NOT NULL,
-    slug VARCHAR(100) NOT NULL,
-
-    UNIQUE KEY unique_genre_name (name),
-    UNIQUE KEY unique_genre_slug (slug)
-);
+CREATE INDEX idx_manga_genres_genre ON manga_genres (genre_id);
 
 CREATE TABLE ratings (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	user_manga_id INT NOT NULL,
-	rating INT CHECK (rating >= 0 AND rating <= 10),
-	comment TEXT,
-	FOREIGN KEY (user_manga_id) REFERENCES user_manga(id) ON DELETE CASCADE,
-	UNIQUE KEY unique_user_manga_rating (user_manga_id)
-)
+    id SERIAL PRIMARY KEY,
+    user_manga_id INT NOT NULL,
+    rating INT CHECK (rating >= 0 AND rating <= 10),
+    comment TEXT,
+    FOREIGN KEY (user_manga_id) REFERENCES user_manga(id) ON DELETE CASCADE,
+    UNIQUE (user_manga_id)
+);
 
 CREATE TABLE follows (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id SERIAL PRIMARY KEY,
     follower_id INT NOT NULL,
     following_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (following_id) REFERENCES users(id) ON DELETE CASCADE,
-    UNIQUE KEY unique_follow (follower_id, following_id),
+    UNIQUE (follower_id, following_id),
     CHECK (follower_id != following_id)
-    INDEX idx_follows_following (following_id)
 );
 
+CREATE INDEX idx_follows_following ON follows (following_id);
 
 CREATE TABLE activity_history (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id SERIAL PRIMARY KEY,
     user_id INT NOT NULL,
     manga_id INT NOT NULL,
-    action_type ENUM('added_manga', 'status_changed', 'chapters_updated', 'rated', 'comment_added') NOT NULL,
+    action_type VARCHAR(30) NOT NULL
+        CHECK (action_type IN (
+            'added_manga',
+            'status_changed',
+            'chapters_updated',
+            'rated',
+            'comment_added'
+        )),
     old_value VARCHAR(255),
     new_value VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (manga_id) REFERENCES manga(id) ON DELETE CASCADE,
-    INDEX idx_user_created (user_id, created_at),
-    INDEX idx_manga_created (manga_id, created_at)
+    FOREIGN KEY (manga_id) REFERENCES manga(id) ON DELETE CASCADE
 );
+
+CREATE INDEX idx_user_created ON activity_history (user_id, created_at);
+CREATE INDEX idx_manga_created ON activity_history (manga_id, created_at);
