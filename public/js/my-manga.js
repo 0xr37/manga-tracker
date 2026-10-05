@@ -72,12 +72,35 @@ function createLibraryItem(manga) {
     `;
 
     const updateButton = item.querySelector(".update-button");
+    const removeButton = item.querySelector(".remove-button");
 
     updateButton.addEventListener("click", function() {
-        openEditModal(manga);
+    openEditModal(manga);
+    });
+
+    removeButton.addEventListener("click", function() {
+    removeManga(manga);
     });
 
     libraryList.appendChild(item);
+}
+
+function removeManga(manga) {
+    const confirmed = confirm(
+        `Remove ${manga.title} from My Manga?`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    const index = libraryManga.indexOf(manga);
+
+    if (index !== -1) {
+        libraryManga.splice(index, 1);
+    }
+
+    displayLibrary(libraryManga);
 }
 
 function displayLibrary(manga) {
