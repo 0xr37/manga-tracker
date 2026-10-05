@@ -13,10 +13,15 @@ CREATE TABLE manga (
     title VARCHAR(255) NOT NULL,
     total_chapters INT CHECK (total_chapters IS NULL OR total_chapters >= 0),
     description TEXT,
+    type VARCHAR(20) DEFAULT 'Manga' CHECK (type IN ('Manga', 'Manhwa', 'Manhua')),
     cover_image_url VARCHAR(500),
-    status VARCHAR(20) DEFAULT 'COMPLETED' CHECK (status IN ('RELEASING', 'COMPLETED', 'NOT_YET_RELEASED')),
+    status VARCHAR(20) DEFAULT 'Finished' CHECK (status IN ('Releasing', 'Finished', 'Not Yet Released', 'Hiatus')),
+    source VARCHAR(20) DEFAULT 'TENRAI' CHECK (source IN ('TENRAI', 'ANILIST', 'MAL')),
+    genre_ids INT[] NOT NULL DEFAULT '{}',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE INDEX idx_manga_genre_ids_gin ON manga USING GIN (genre_ids);
 
 CREATE TABLE popular_manga_cache (
     cache_key TEXT PRIMARY KEY,
@@ -26,19 +31,14 @@ CREATE TABLE popular_manga_cache (
 );
 
 CREATE TABLE manga_reference (
-    id SERIAL PRIMARY KEY,
-    AniList_ID INT CHECK (AniList_ID >= 0),
-    MAL_ID INT CHECK (MAL_ID >= 0)
-    FOREIGN KEY(id) REFERENCES manga(id)
+    id INT PRIMARY KEY REFERENCES manga(id) ON DELETE CASCADE,
+    anilist_ID INT UNIQUE CHECK (AniList_ID IS NULL OR AniList_ID >= 0 ),
+    mal_id INT UNIQUE CHECK (MAL_ID >= 0)
 );
 
 CREATE TABLE genres (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    slug VARCHAR(100) NOT NULL,
-
-    UNIQUE (name),
-    UNIQUE (slug)
+    id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
 );
 
 CREATE TABLE user_manga (

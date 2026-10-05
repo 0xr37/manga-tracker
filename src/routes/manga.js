@@ -1,7 +1,8 @@
 const express = require('express');
-const {getManga} = require('../controllers/mangaController.js');
+const {getPopular} = require('../controllers/mangaController.js');
 
-const router = express.router();
+const router = express.Router();
 
-router.use('/', getManga);
+router.use('/top', getPopular);
 
+module.exports = router;
