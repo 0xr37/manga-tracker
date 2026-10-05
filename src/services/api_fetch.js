@@ -57,7 +57,7 @@ exports.tenrai_dataNorm = (rawMangaData) => {
 
     const mangaData = rawMangaData.data.map(manga => ({
         mal_id: manga.mal_id,
-        title: manga.title_english,
+        title: manga.title_english ?? manga.title,
         chapters: manga.chapters,
         description: manga.synopsis,
         type: manga.type,

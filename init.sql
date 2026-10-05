@@ -17,11 +17,8 @@ CREATE TABLE manga (
     cover_image_url VARCHAR(500),
     status VARCHAR(20) DEFAULT 'Finished' CHECK (status IN ('Releasing', 'Finished', 'Not Yet Released', 'Hiatus')),
     source VARCHAR(20) DEFAULT 'TENRAI' CHECK (source IN ('TENRAI', 'ANILIST', 'MAL')),
-    genre_ids INT[] NOT NULL DEFAULT '{}',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE INDEX idx_manga_genre_ids_gin ON manga USING GIN (genre_ids);
 
 CREATE TABLE popular_manga_cache (
     cache_key TEXT PRIMARY KEY,
@@ -37,7 +34,7 @@ CREATE TABLE manga_reference (
 );
 
 CREATE TABLE genres (
-    id INT PRIMARY KEY,
+    id INT PRIMARY KEY, -- MAL id
     name VARCHAR(100) NOT NULL UNIQUE
 );
 
@@ -51,6 +48,7 @@ CREATE TABLE user_manga (
     completed_date DATE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (manga_id) REFERENCES manga(id) ON DELETE CASCADE,
     UNIQUE (user_id, manga_id)
