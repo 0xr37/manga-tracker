@@ -25,6 +25,16 @@ const libraryManga = [
 const libraryList = document.getElementById("library-list");
 const filterButtons = document.querySelectorAll(".library-filters button");
 
+const editOverlay = document.getElementById("edit-overlay");
+const editForm = document.getElementById("edit-form");
+const editTitle = document.getElementById("edit-title");
+const editStatus = document.getElementById("edit-status");
+const editProgress = document.getElementById("edit-progress");
+const editRating = document.getElementById("edit-rating");
+const cancelEdit = document.getElementById("cancel-edit");
+
+let editingManga = null;
+
 function createLibraryItem(manga) {
     const item = document.createElement("article");
 
@@ -55,11 +65,17 @@ function createLibraryItem(manga) {
             </p>
 
             <div class="library-actions">
-                <button type="button">Update</button>
-                <button type="button">Remove</button>
+                <button type="button" class="update-button">Update</button>
+                <button type="button" class="remove-button">Remove</button>
             </div>
         </div>
     `;
+
+    const updateButton = item.querySelector(".update-button");
+
+    updateButton.addEventListener("click", function() {
+        openEditModal(manga);
+    });
 
     libraryList.appendChild(item);
 }
@@ -74,6 +90,53 @@ function displayLibrary(manga) {
 
     manga.forEach(createLibraryItem);
 }
+
+function openEditModal(manga) {
+    editingManga = manga;
+
+    editTitle.textContent = manga.title;
+    editStatus.value = manga.status;
+    editProgress.value = manga.progress;
+    editRating.value = manga.rating === null ? "" : manga.rating;
+
+    editOverlay.classList.add("open");
+}
+
+function closeEditModal() {
+    editOverlay.classList.remove("open");
+    editingManga = null;
+}
+
+editForm.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    if (editingManga === null) {
+        return;
+    }
+
+    const newProgress = Number(editProgress.value);
+    const newRating =
+        editRating.value === "" ? null : Number(editRating.value);
+
+    if (newProgress < 0 || newProgress > editingManga.chapters) {
+        alert(`Progress must be between 0 and ${editingManga.chapters}.`);
+        return;
+    }
+
+    if (newRating !== null && (newRating < 1 || newRating > 10)) {
+        alert("Rating must be between 1 and 10.");
+        return;
+    }
+
+    editingManga.status = editStatus.value;
+    editingManga.progress = newProgress;
+    editingManga.rating = newRating;
+
+    closeEditModal();
+    displayLibrary(libraryManga);
+});
+
+cancelEdit.addEventListener("click", closeEditModal);
 
 filterButtons.forEach(function(button) {
     button.addEventListener("click", function() {
