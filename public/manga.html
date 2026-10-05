@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Manga Details | Manga Tracker</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header>
+        <nav>
+            <a href="index.html">Manga Tracker</a>
+
+            <div>
+                <a href="index.html">Discover</a>
+                <a href="#">My Manga</a>
+                <a href="#">Login</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="manga-details">
+
+            <a href="index.html" class="back-link">← Back to Discover</a>
+
+            <div class="details-layout">
+
+                <div class="details-cover">
+                    <span>Cover</span>
+                </div>
+
+                <div class="details-info">
+                    <h1 id="details-title">Manga Title</h1>
+
+                    <p class="details-genres" id="details-genres">
+                        Genres
+                    </p>
+
+                    <p>
+                        <strong>Status:</strong>
+                        <span id="details-status"></span>
+                    </p>
+
+                    <p>
+                        <strong>Score:</strong>
+                        ★ <span id="details-score"></span>
+                    </p>
+
+                    <h2>Synopsis</h2>
+
+                    <p id="details-synopsis">
+                        Manga description will appear here.
+                    </p>
+
+                    <button type="button">
+                        Add to My Manga
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="js/manga.js"></script>
+
+</body>
+</html>

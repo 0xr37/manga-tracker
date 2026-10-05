@@ -42,6 +42,10 @@ function createMangaCard(manga) {
 
     card.classList.add("manga-card");
 
+    card.addEventListener("click", function() {
+    window.location.href = `manga.html?title=${encodeURIComponent(manga.title)}`;
+    });
+
     card.innerHTML = `
         <div class="manga-cover">
             <span>Cover</span>

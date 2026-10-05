@@ -120,6 +120,7 @@ nav div {
     background-color: #ffffff;
     border-radius: 8px;
     overflow: hidden;
+    cursor: pointer;
 }
 
 .manga-cover {
@@ -145,6 +146,62 @@ nav div {
     margin-bottom: 0.25rem;
 }
 
+/* Manga Details */
+
+.manga-details {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+}
+
+.details-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.details-cover {
+    width: 100%;
+    max-width: 300px;
+    aspect-ratio: 2 / 3;
+    background-color: #dddddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+.details-info h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.details-info p {
+    margin-bottom: 0.75rem;
+}
+
+.details-genres {
+    color: #666666;
+}
+
+.details-info h2 {
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.details-info button {
+    margin-top: 1rem;
+    padding: 0.8rem 1.2rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
 /* Tablet */
 
 @media (min-width: 600px) {
@@ -155,8 +212,20 @@ nav div {
     .manga-grid {
         grid-template-columns: repeat(3, 1fr);
     }
-}
 
+    .details-layout {
+        flex-direction: row;
+    }
+
+    .details-cover {
+        width: 250px;
+        flex-shrink: 0;
+    }
+
+    .details-info {
+        flex: 1;
+    }
+}
 
 /* Desktop */
 
