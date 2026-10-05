@@ -1,12 +1,15 @@
 const express = require('express');
-const {logRequest} = require('./middleware/httplog.js');
 const PORT = process.env.PORT || 3000;
+
+const {logRequest} = require('./middleware/httplog.js');
+const mangaRouter = require('./routes/manga.js')
 
 const app = express();
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}));
 app.use(logRequest);
+app.use('/manga', mangaRouter)
 
 app.get('/', (req, res) => {
     res.json({
