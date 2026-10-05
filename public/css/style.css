@@ -202,6 +202,88 @@ nav div {
     cursor: pointer;
 }
 
+/* My Manga */
+
+.library-section {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem 1rem;
+}
+
+.library-header {
+    margin-bottom: 1.5rem;
+}
+
+.library-header h1 {
+    font-size: 2rem;
+    margin-bottom: 0.25rem;
+}
+
+.library-header p {
+    color: #666666;
+}
+
+.library-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.library-filters button {
+    padding: 0.6rem 0.9rem;
+    border: 1px solid #cccccc;
+    border-radius: 6px;
+    background-color: #ffffff;
+    cursor: pointer;
+}
+
+.library-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.library-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+    background-color: #ffffff;
+    border-radius: 8px;
+}
+
+.library-cover {
+    width: 120px;
+    aspect-ratio: 2 / 3;
+    background-color: #dddddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+}
+
+.library-info h2 {
+    margin-bottom: 0.5rem;
+}
+
+.library-info p {
+    margin-bottom: 0.4rem;
+}
+
+.library-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.library-actions button {
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
 /* Tablet */
 
 @media (min-width: 600px) {
@@ -223,6 +305,18 @@ nav div {
     }
 
     .details-info {
+        flex: 1;
+    }
+
+    .library-item {
+        flex-direction: row;
+    }
+
+    .library-cover {
+        flex-shrink: 0;
+    }
+
+    .library-info {
         flex: 1;
     }
 }

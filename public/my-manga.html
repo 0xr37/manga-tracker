@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Manga | Manga Tracker</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header>
+        <nav>
+            <a href="index.html">Manga Tracker</a>
+
+            <div>
+                <a href="index.html">Discover</a>
+                <a href="my-manga.html">My Manga</a>
+                <a href="#">Login</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="library-section">
+
+            <div class="library-header">
+                <h1>My Manga</h1>
+
+                <p>
+                    Keep track of your manga and reading progress.
+                </p>
+            </div>
+
+            <div class="library-filters">
+                <button type="button" data-status="All">All</button>
+                <button type="button" data-status="Reading">Reading</button>
+                <button type="button" data-status="Completed">Completed</button>
+                <button type="button" data-status="Plan to Read">Plan to Read</button>
+                <button type="button" data-status="On Hold">On Hold</button>
+                <button type="button" data-status="Dropped">Dropped</button>
+            </div>
+
+            <div class="library-list" id="library-list">
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="js/my-manga.js"></script>
+
+</body>
+</html>
