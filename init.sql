@@ -3,7 +3,7 @@ CREATE TABLE users (
     username VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     pfp_url VARCHAR(500),
-    state VARCHAR(20) NOT NULL CHECK (state IN ('Public', 'Private')),
+    state VARCHAR(20) NOT NULL CHECK (state IN ('PUBLIC', 'PRIVATE')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -11,12 +11,10 @@ CREATE TABLE users (
 CREATE TABLE manga (
     id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
-    author VARCHAR(255),
     total_chapters INT CHECK (total_chapters IS NULL OR total_chapters >= 0),
     description TEXT,
     cover_image_url VARCHAR(500),
-    status VARCHAR(20) DEFAULT 'Ongoing'
-        CHECK (status IN ('Ongoing', 'Completed')),
+    status VARCHAR(20) DEFAULT 'COMPLETED' CHECK (status IN ('RELEASING', 'COMPLETED', 'NOT_YET_RELEASED')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -31,6 +29,7 @@ CREATE TABLE manga_reference (
     id SERIAL PRIMARY KEY,
     AniList_ID INT CHECK (AniList_ID >= 0),
     MAL_ID INT CHECK (MAL_ID >= 0)
+    FOREIGN KEY(id) REFERENCES manga(id)
 );
 
 CREATE TABLE genres (
@@ -46,8 +45,7 @@ CREATE TABLE user_manga (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL,
     manga_id INT NOT NULL,
-    status VARCHAR(20) NOT NULL
-        CHECK (status IN ('Reading', 'Completed', 'Paused', 'Planning')),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('READING', 'COMPLETED', 'PAUSED', 'PLANNING')),
     chapters_read INT NOT NULL DEFAULT 0 CHECK (chapters_read >= 0),
     started_date DATE,
     completed_date DATE,
