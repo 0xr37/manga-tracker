@@ -1,55 +1,100 @@
-const mangaList = [
-    {
-        title: "One Piece",
-        genres: ["Adventure", "Fantasy"],
-        score: 9.2,
-        status: "Ongoing",
-        synopsis: "A pirate adventure following Monkey D. Luffy and his journey to find the legendary One Piece."
-    },
-    {
-        title: "Berserk",
-        genres: ["Action", "Fantasy"],
-        score: 9.5,
-        status: "Ongoing",
-        synopsis: "A dark fantasy story following the mercenary Guts through a brutal and dangerous world."
-    },
-    {
-        title: "Vinland Saga",
-        genres: ["Action", "Adventure"],
-        score: 9.0,
-        status: "Completed",
-        synopsis: "A historical adventure following Thorfinn and his journey through the Viking age."
-    },
-    {
-        title: "Vagabond",
-        genres: ["Action", "Drama"],
-        score: 9.3,
-        status: "Ongoing",
-        synopsis: "A fictionalised account of the life and development of legendary swordsman Miyamoto Musashi."
-    },
-    {
-        title: "Monster",
-        genres: ["Mystery", "Drama"],
-        score: 9.1,
-        status: "Completed",
-        synopsis: "A psychological mystery following a surgeon whose decision to save a young boy has devastating consequences."
-    }
-];
-
 const params = new URLSearchParams(window.location.search);
-const selectedTitle = params.get("title");
+const selectedId = params.get("id");
 
-const manga = mangaList.find(function(item) {
-    return item.title === selectedTitle;
-});
+const detailsTitle = document.getElementById("details-title");
+const detailsGenres = document.getElementById("details-genres");
+const detailsStatus = document.getElementById("details-status");
+const detailsType = document.getElementById("details-type");
+const detailsChapters = document.getElementById("details-chapters");
+const detailsSynopsis = document.getElementById("details-synopsis");
+const detailsCover = document.getElementById("details-cover");
 
-if (manga) {
-    document.getElementById("details-title").textContent = manga.title;
-    document.getElementById("details-genres").textContent =
-        manga.genres.join(" • ");
-    document.getElementById("details-status").textContent = manga.status;
-    document.getElementById("details-score").textContent = manga.score;
-    document.getElementById("details-synopsis").textContent = manga.synopsis;
+function displayMangaDetails(manga) {
+    const genreNames = manga.genres.map(function(genre) {
+        return genre.name;
+    });
+
+    detailsTitle.textContent = manga.title;
+
+    detailsGenres.textContent =
+        genreNames.length > 0
+            ? genreNames.join(" • ")
+            : "No genres listed";
+
+    detailsStatus.textContent =
+        manga.status || "Unknown";
+
+    detailsType.textContent =
+        manga.type || "Unknown";
+
+    detailsChapters.textContent =
+        manga.chapters !== null
+            ? manga.chapters
+            : "Unknown";
+
+    detailsSynopsis.textContent =
+        manga.description || "No synopsis available.";
+
+    detailsCover.innerHTML = "";
+
+    const coverImage = document.createElement("img");
+
+    coverImage.src = manga.cover_image_url;
+    coverImage.alt = `${manga.title} cover`;
+
+    detailsCover.appendChild(coverImage);
 
     document.title = `${manga.title} | Manga Tracker`;
 }
+
+function displayNotFound() {
+    detailsTitle.textContent = "Manga not found";
+    detailsGenres.textContent = "";
+    detailsStatus.textContent = "Unknown";
+    detailsType.textContent = "Unknown";
+    detailsChapters.textContent = "Unknown";
+
+    detailsSynopsis.textContent =
+        "The requested manga could not be found.";
+
+    detailsCover.innerHTML = "";
+}
+
+async function loadMangaDetails() {
+    if (!selectedId) {
+        displayNotFound();
+        return;
+    }
+
+    try {
+        const response = await fetch("/manga/top");
+
+        if (!response.ok) {
+            throw new Error(`Request failed: ${response.status}`);
+        }
+
+        const mangaList = await response.json();
+
+        const manga = mangaList.find(function(item) {
+            return String(item.mal_id) === selectedId;
+        });
+
+        if (!manga) {
+            displayNotFound();
+            return;
+        }
+
+        displayMangaDetails(manga);
+
+    } catch (error) {
+        console.error("Failed to load manga details:", error);
+
+        detailsTitle.textContent = "Unable to load manga";
+        detailsSynopsis.textContent =
+            "Manga information could not be loaded. Please try again later.";
+
+        detailsCover.innerHTML = "";
+    }
+}
+
+loadMangaDetails();

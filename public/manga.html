@@ -27,20 +27,19 @@
 
         <section class="manga-details">
 
-            <a href="index.html" class="back-link">← Back to Discover</a>
+            <a href="index.html" class="back-link">&larr; Back to Discover</a>
 
             <div class="details-layout">
 
-                <div class="details-cover">
-                    <span>Cover</span>
+                <div class="details-cover" id="details-cover">
+                    <span>Loading cover...</span>
                 </div>
 
                 <div class="details-info">
-                    <h1 id="details-title">Manga Title</h1>
 
-                    <p class="details-genres" id="details-genres">
-                        Genres
-                    </p>
+                    <h1 id="details-title">Loading...</h1>
+
+                    <p class="details-genres" id="details-genres"></p>
 
                     <p>
                         <strong>Status:</strong>
@@ -48,19 +47,25 @@
                     </p>
 
                     <p>
-                        <strong>Score:</strong>
-                        ★ <span id="details-score"></span>
+                        <strong>Type:</strong>
+                        <span id="details-type"></span>
+                    </p>
+
+                    <p>
+                        <strong>Chapters:</strong>
+                        <span id="details-chapters"></span>
                     </p>
 
                     <h2>Synopsis</h2>
 
                     <p id="details-synopsis">
-                        Manga description will appear here.
+                        Loading manga information...
                     </p>
 
-                    <button type="button">
+                    <button type="button" id="add-manga-button">
                         Add to My Manga
                     </button>
+
                 </div>
 
             </div>
