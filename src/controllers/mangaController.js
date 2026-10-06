@@ -6,10 +6,19 @@ const {anilist_fetch, tenrai_fetch, tenrai_dataNorm} = require('../services/api_
 const { upsertGenre, 
     insertMangaGenres, 
     insertMissingManga, 
-    getTop50MangaTenrai
+    getTop50MangaTenrai,
+    omitParams
 } = require('../services/mangaHelpers');
 
-exports.getPopular = async (req, res) => {
+function reportError(funcName, error){
+    console.error(`${funcName} failed`, {
+        message: error.message,
+        stack: error.stack,
+        mangaCount: mangaData?.length,
+    });
+}
+
+async function getPopular (req, res) {
     const client = await pool.connect()
     var mangaData = {}
 
@@ -43,9 +52,12 @@ exports.getPopular = async (req, res) => {
         mangaData = await getTop50MangaTenrai();
 
         // save any manga results that don't already exist to the appropriate tables
-        await insertMissingManga(client, mangaData);
+        // and transform each object to contain id instead of mal_id
+        mangaData = await insertMissingManga(client, mangaData);
 
         const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)
+
+        mangaData = omitParams(mangaData);
 
         // save top 50 to cache table
         await client.query(`
@@ -65,13 +77,63 @@ exports.getPopular = async (req, res) => {
 
     } catch (error){
         await client.query('ROLLBACK');
-        console.error('getPopular failed', {
-            message: error.message,
-            stack: error.stack,
-            mangaCount: mangaData?.length,
-        });
+        reportError('getPopular', error);
         res.status(500).json({error: error.message})
     } finally {
         await client.release() 
     }
+}
+
+async function getMangas(req, res){
+    try{
+        const result = await pool.query(`
+            SELECT * FROM manga
+            `
+        )
+
+        return res.json(JSON.stringify(result.rows))
+    } catch (error){
+        reportError('getMangas', error)
+        res.status(500).json({error: error.message})
+    }
+}
+
+async function getManga(req, res) {
+    try {
+        const mangaID = req.params.id
+
+        const result = await pool.query(`
+            SELECT id, mal_id
+            FROM manga_reference
+            WHERE id = $1
+            `, [mangaID]
+        )
+
+        const manga = result.rows[0]
+
+        if (Number.isInteger(manga.id)){
+            const mangaDetails = await pool.query(`
+                SELECT id, title, total_chapters, description, type, cover_image_url, status
+                FROM manga
+                WHERE id = $1
+                `, [manga.id]
+            )
+
+            res.json(mangaDetails)
+            return;
+        }
+
+        res.json('')
+        return;
+        
+    } catch (error) {
+        reportError('getManga', error)
+        res.status(500).json({error: error.message})
+    }
+}
+
+
+module.exports = {
+    getPopular,
+    getManga
 }

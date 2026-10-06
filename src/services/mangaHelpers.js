@@ -26,6 +26,7 @@ async function insertMangaGenres(client, mangaId, genreIds) {
 
 async function insertMissingManga(client, mangaData){
     const malIds = mangaData.map(manga => manga.mal_id).filter(id => id !== null);
+    const insertedManga = [];
 
     if (malIds.length === 0 ){
         return;
@@ -80,7 +81,15 @@ async function insertMissingManga(client, mangaData){
             }
         }
 
+        const {mal_id, ...newMangaData} = manga;
+
+        insertedManga.push({
+            ...newMangaData,
+            id: mangaResultID
+        })
     }
+
+    return insertedManga;
 }
 
 async function getTop50MangaTenrai(){
@@ -95,9 +104,14 @@ async function getTop50MangaTenrai(){
     return tenrai_dataNorm(result);
 }
 
+function omitParams(obj){
+    return obj.map(({source, ...rest}) => rest)
+}
+
 module.exports = {
     upsertGenre,
     insertMangaGenres,
     insertMissingManga,
-    getTop50MangaTenrai
+    getTop50MangaTenrai,
+    omitParams
 };
