@@ -4,21 +4,24 @@ const libraryManga = [
         status: "Reading",
         progress: 87,
         chapters: 220,
-        rating: 9
+        rating: 9,
+        cover_image_url: null
     },
     {
         title: "Monster",
         status: "Completed",
         progress: 162,
         chapters: 162,
-        rating: 10
+        rating: 10,
+        cover_image_url: null
     },
     {
         title: "Berserk",
         status: "Plan to Read",
         progress: 0,
         chapters: 380,
-        rating: null
+        rating: null,
+        cover_image_url: null
     }
 ];
 
@@ -66,10 +69,19 @@ function createLibraryItem(manga) {
     const cover = document.createElement("div");
     cover.classList.add("library-cover");
 
-    const coverText = document.createElement("span");
-    coverText.textContent = "Cover";
+    if (manga.cover_image_url) {
+        const coverImage = document.createElement("img");
 
-    cover.appendChild(coverText);
+        coverImage.src = manga.cover_image_url;
+        coverImage.alt = `${manga.title} cover`;
+
+        cover.appendChild(coverImage);
+    } else {
+        const coverText = document.createElement("span");
+        coverText.textContent = "Cover";
+
+        cover.appendChild(coverText);
+    }
 
     const info = document.createElement("div");
     info.classList.add("library-info");
@@ -83,7 +95,9 @@ function createLibraryItem(manga) {
     statusLabel.textContent = "Status: ";
 
     status.appendChild(statusLabel);
-    status.appendChild(document.createTextNode(manga.status));
+    status.appendChild(
+        document.createTextNode(manga.status)
+    );
 
     const progress = document.createElement("p");
 
@@ -108,7 +122,9 @@ function createLibraryItem(manga) {
             : `${manga.rating}/10`;
 
     rating.appendChild(ratingLabel);
-    rating.appendChild(document.createTextNode(ratingText));
+    rating.appendChild(
+        document.createTextNode(ratingText)
+    );
 
     const actions = document.createElement("div");
     actions.classList.add("library-actions");
@@ -264,7 +280,43 @@ filterButtons.forEach(function(button) {
     });
 });
 
+async function loadLibraryCovers() {
+    try {
+        const response = await fetch("/manga/top");
+
+        if (!response.ok) {
+            throw new Error(
+                `Request failed: ${response.status}`
+            );
+        }
+
+        const mangaData = await response.json();
+
+        libraryManga.forEach(function(libraryItem) {
+            const matchingManga = mangaData.find(function(manga) {
+                return (
+                    manga.title.toLowerCase() ===
+                    libraryItem.title.toLowerCase()
+                );
+            });
+
+            if (matchingManga) {
+                libraryItem.cover_image_url =
+                    matchingManga.cover_image_url;
+            }
+        });
+
+        displayLibrary(libraryManga);
+    } catch (error) {
+        console.error(
+            "Failed to load library covers:",
+            error
+        );
+    }
+}
+
 filterButtons[0].classList.add("active");
 
 updateSummary();
 displayLibrary(libraryManga);
+loadLibraryCovers();
