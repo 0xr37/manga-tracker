@@ -7,7 +7,8 @@ services:
       PORT: 3000
       DB_URL: postgresql://user:pass@db:5432/manga-tracker
     volumes:
-      - .:/app # mount point for code
+      - .:/app
+      - /app/node_modules
     depends_on:
       - db
 
@@ -18,8 +19,8 @@ services:
       POSTGRES_PASSWORD: pass
       POSTGRES_DB: manga-tracker
     volumes:
-    - postgres_data:/var/lib/postgresql/data
-    - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
 
 volumes:
   postgres_data:
