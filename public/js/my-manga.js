@@ -25,6 +25,11 @@ const libraryManga = [
 const libraryList = document.getElementById("library-list");
 const filterButtons = document.querySelectorAll(".library-filters button");
 
+const readingCount = document.getElementById("reading-count");
+const completedCount = document.getElementById("completed-count");
+const planningCount = document.getElementById("planning-count");
+const totalCount = document.getElementById("total-count");
+
 const editOverlay = document.getElementById("edit-overlay");
 const editForm = document.getElementById("edit-form");
 const editTitle = document.getElementById("edit-title");
@@ -35,51 +40,107 @@ const cancelEdit = document.getElementById("cancel-edit");
 
 let editingManga = null;
 
+function updateSummary() {
+    const reading = libraryManga.filter(function(manga) {
+        return manga.status === "Reading";
+    }).length;
+
+    const completed = libraryManga.filter(function(manga) {
+        return manga.status === "Completed";
+    }).length;
+
+    const planning = libraryManga.filter(function(manga) {
+        return manga.status === "Plan to Read";
+    }).length;
+
+    readingCount.textContent = reading;
+    completedCount.textContent = completed;
+    planningCount.textContent = planning;
+    totalCount.textContent = libraryManga.length;
+}
+
 function createLibraryItem(manga) {
     const item = document.createElement("article");
-
     item.classList.add("library-item");
 
+    const cover = document.createElement("div");
+    cover.classList.add("library-cover");
+
+    const coverText = document.createElement("span");
+    coverText.textContent = "Cover";
+
+    cover.appendChild(coverText);
+
+    const info = document.createElement("div");
+    info.classList.add("library-info");
+
+    const title = document.createElement("h2");
+    title.textContent = manga.title;
+
+    const status = document.createElement("p");
+
+    const statusLabel = document.createElement("strong");
+    statusLabel.textContent = "Status: ";
+
+    status.appendChild(statusLabel);
+    status.appendChild(document.createTextNode(manga.status));
+
+    const progress = document.createElement("p");
+
+    const progressLabel = document.createElement("strong");
+    progressLabel.textContent = "Progress: ";
+
+    progress.appendChild(progressLabel);
+    progress.appendChild(
+        document.createTextNode(
+            `${manga.progress} / ${manga.chapters} chapters`
+        )
+    );
+
+    const rating = document.createElement("p");
+
+    const ratingLabel = document.createElement("strong");
+    ratingLabel.textContent = "My Rating: ";
+
     const ratingText =
-        manga.rating === null ? "Not rated" : `${manga.rating}/10`;
+        manga.rating === null
+            ? "Not rated"
+            : `${manga.rating}/10`;
 
-    item.innerHTML = `
-        <div class="library-cover">
-            <span>Cover</span>
-        </div>
+    rating.appendChild(ratingLabel);
+    rating.appendChild(document.createTextNode(ratingText));
 
-        <div class="library-info">
-            <h2>${manga.title}</h2>
+    const actions = document.createElement("div");
+    actions.classList.add("library-actions");
 
-            <p>
-                <strong>Status:</strong> ${manga.status}
-            </p>
+    const updateButton = document.createElement("button");
+    updateButton.type = "button";
+    updateButton.classList.add("update-button");
+    updateButton.textContent = "Update";
 
-            <p>
-                <strong>Progress:</strong>
-                ${manga.progress} / ${manga.chapters} chapters
-            </p>
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.classList.add("remove-button");
+    removeButton.textContent = "Remove";
 
-            <p>
-                <strong>My Rating:</strong> ${ratingText}
-            </p>
+    actions.appendChild(updateButton);
+    actions.appendChild(removeButton);
 
-            <div class="library-actions">
-                <button type="button" class="update-button">Update</button>
-                <button type="button" class="remove-button">Remove</button>
-            </div>
-        </div>
-    `;
+    info.appendChild(title);
+    info.appendChild(status);
+    info.appendChild(progress);
+    info.appendChild(rating);
+    info.appendChild(actions);
 
-    const updateButton = item.querySelector(".update-button");
-    const removeButton = item.querySelector(".remove-button");
+    item.appendChild(cover);
+    item.appendChild(info);
 
     updateButton.addEventListener("click", function() {
-    openEditModal(manga);
+        openEditModal(manga);
     });
 
     removeButton.addEventListener("click", function() {
-    removeManga(manga);
+        removeManga(manga);
     });
 
     libraryList.appendChild(item);
@@ -100,6 +161,7 @@ function removeManga(manga) {
         libraryManga.splice(index, 1);
     }
 
+    updateSummary();
     displayLibrary(libraryManga);
 }
 
@@ -107,7 +169,10 @@ function displayLibrary(manga) {
     libraryList.innerHTML = "";
 
     if (manga.length === 0) {
-        libraryList.innerHTML = "<p>No manga in this list.</p>";
+        const emptyMessage = document.createElement("p");
+        emptyMessage.textContent = "No manga in this list.";
+
+        libraryList.appendChild(emptyMessage);
         return;
     }
 
@@ -120,7 +185,8 @@ function openEditModal(manga) {
     editTitle.textContent = manga.title;
     editStatus.value = manga.status;
     editProgress.value = manga.progress;
-    editRating.value = manga.rating === null ? "" : manga.rating;
+    editRating.value =
+        manga.rating === null ? "" : manga.rating;
 
     editOverlay.classList.add("open");
 }
@@ -138,15 +204,27 @@ editForm.addEventListener("submit", function(event) {
     }
 
     const newProgress = Number(editProgress.value);
-    const newRating =
-        editRating.value === "" ? null : Number(editRating.value);
 
-    if (newProgress < 0 || newProgress > editingManga.chapters) {
-        alert(`Progress must be between 0 and ${editingManga.chapters}.`);
+    const newRating =
+        editRating.value === ""
+            ? null
+            : Number(editRating.value);
+
+    if (
+        newProgress < 0 ||
+        newProgress > editingManga.chapters
+    ) {
+        alert(
+            `Progress must be between 0 and ${editingManga.chapters}.`
+        );
+
         return;
     }
 
-    if (newRating !== null && (newRating < 1 || newRating > 10)) {
+    if (
+        newRating !== null &&
+        (newRating < 1 || newRating > 10)
+    ) {
         alert("Rating must be between 1 and 10.");
         return;
     }
@@ -156,6 +234,8 @@ editForm.addEventListener("submit", function(event) {
     editingManga.rating = newRating;
 
     closeEditModal();
+
+    updateSummary();
     displayLibrary(libraryManga);
 });
 
@@ -163,6 +243,12 @@ cancelEdit.addEventListener("click", closeEditModal);
 
 filterButtons.forEach(function(button) {
     button.addEventListener("click", function() {
+        filterButtons.forEach(function(filterButton) {
+            filterButton.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
         const selectedStatus = button.dataset.status;
 
         if (selectedStatus === "All") {
@@ -178,4 +264,7 @@ filterButtons.forEach(function(button) {
     });
 });
 
+filterButtons[0].classList.add("active");
+
+updateSummary();
 displayLibrary(libraryManga);
