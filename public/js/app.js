@@ -38,7 +38,14 @@ function createMangaCard(manga) {
 
     genres.textContent = genreNames.join(" • ");
 
-    const status = document.createElement("p");
+    const status = document.createElement("span");
+    status.classList.add("status-badge");
+
+    const statusClass = manga.status
+        .toLowerCase()
+        .replaceAll(" ", "-");
+
+    status.classList.add(`status-${statusClass}`);
     status.textContent = manga.status;
 
     const chapters = document.createElement("span");
