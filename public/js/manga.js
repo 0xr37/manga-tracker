@@ -21,8 +21,20 @@ function displayMangaDetails(manga) {
             ? genreNames.join(" • ")
             : "No genres listed";
 
-    detailsStatus.textContent =
-        manga.status || "Unknown";
+    const mangaStatus = manga.status || "Unknown";
+
+    detailsStatus.textContent = mangaStatus;
+
+    if (manga.status) {
+        const statusClass = manga.status
+            .toLowerCase()
+            .replaceAll(" ", "-");
+
+        detailsStatus.classList.add(
+            "status-badge",
+            `status-${statusClass}`
+        );
+    }
 
     detailsType.textContent =
         manga.type || "Unknown";
@@ -50,7 +62,10 @@ function displayMangaDetails(manga) {
 function displayNotFound() {
     detailsTitle.textContent = "Manga not found";
     detailsGenres.textContent = "";
+
+    detailsStatus.className = "";
     detailsStatus.textContent = "Unknown";
+
     detailsType.textContent = "Unknown";
     detailsChapters.textContent = "Unknown";
 

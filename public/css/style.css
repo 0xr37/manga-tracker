@@ -293,28 +293,47 @@ nav a:hover {
 
 /* Manga Details */
 
+/* Manga Details */
+
 .manga-details {
-    max-width: 1000px;
+    max-width: 1100px;
     margin: 0 auto;
-    padding: 1.5rem 1rem;
+    padding: 2rem 1rem 4rem;
 }
 
 .back-link {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     margin-bottom: 1.5rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    transition: color 0.2s ease;
+}
+
+.back-link:hover {
+    color: var(--primary);
 }
 
 .details-layout {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 2rem;
+
+    padding: 1.5rem;
+
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
 }
 
 .details-cover {
     width: 100%;
     max-width: 300px;
-    border-radius: 8px;
+    border-radius: 10px;
     overflow: hidden;
+    background-color: var(--surface-light);
 }
 
 .details-cover img {
@@ -323,30 +342,61 @@ nav a:hover {
     display: block;
 }
 
-.details-info h1 {
-    font-size: 2rem;
-    margin-bottom: 0.5rem;
+.details-info {
+    flex: 1;
 }
 
-.details-info p {
-    margin-bottom: 0.75rem;
+.details-info h1 {
+    font-size: 2.2rem;
+    margin-bottom: 0.4rem;
 }
 
 .details-genres {
-    color: #666666;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+}
+
+.details-info p {
+    margin-bottom: 0.7rem;
+}
+
+.details-info strong {
+    color: var(--text);
 }
 
 .details-info h2 {
-    margin-top: 1.5rem;
-    margin-bottom: 0.5rem;
+    margin-top: 1.75rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.3rem;
+}
+
+#details-synopsis {
+    max-width: 700px;
+    color: var(--text-muted);
+    line-height: 1.7;
 }
 
 .details-info button {
-    margin-top: 1rem;
-    padding: 0.8rem 1.2rem;
+    margin-top: 1.25rem;
+    padding: 0.8rem 1.25rem;
+
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius);
+
+    background-color: var(--primary);
+    color: #ffffff;
+
+    font-weight: bold;
     cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.details-info button:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-2px);
 }
 
 /* My Manga */
