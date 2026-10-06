@@ -15,30 +15,46 @@ function createMangaCard(manga) {
             `manga.html?id=${encodeURIComponent(manga.mal_id)}`;
     });
 
+    const cover = document.createElement("div");
+    cover.classList.add("manga-cover");
+
+    const image = document.createElement("img");
+    image.src = manga.cover_image_url;
+    image.alt = `${manga.title} cover`;
+
+    cover.appendChild(image);
+
+    const info = document.createElement("div");
+    info.classList.add("manga-info");
+
+    const title = document.createElement("h3");
+    title.textContent = manga.title;
+
+    const genres = document.createElement("p");
+
     const genreNames = manga.genres.map(function(genre) {
         return genre.name;
     });
 
-    const chapterText =
+    genres.textContent = genreNames.join(" • ");
+
+    const status = document.createElement("p");
+    status.textContent = manga.status;
+
+    const chapters = document.createElement("span");
+
+    chapters.textContent =
         manga.chapters !== null
             ? `${manga.chapters} chapters`
             : "Chapters unknown";
 
-    card.innerHTML = `
-        <div class="manga-cover">
-            <img
-                src="${manga.cover_image_url}"
-                alt="${manga.title} cover"
-            >
-        </div>
+    info.appendChild(title);
+    info.appendChild(genres);
+    info.appendChild(status);
+    info.appendChild(chapters);
 
-        <div class="manga-info">
-            <h3>${manga.title}</h3>
-            <p>${genreNames.join(" • ")}</p>
-            <p>${manga.status}</p>
-            <span>${chapterText}</span>
-        </div>
-    `;
+    card.appendChild(cover);
+    card.appendChild(info);
 
     mangaGrid.appendChild(card);
 }
