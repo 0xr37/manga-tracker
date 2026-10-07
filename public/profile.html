@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Profile | Manga Tracker</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header>
+        <nav>
+            <a href="index.html">Manga Tracker</a>
+
+            <div>
+                <a href="index.html">Discover</a>
+                <a href="my-manga.html">My Manga</a>
+                <a href="login.html">Login</a>
+            </div>
+        </nav>
+    </header>
+
+    <main class="profile-page">
+
+        <section class="profile-card">
+
+            <div class="profile-header">
+
+                <div class="profile-avatar" id="profile-avatar">
+                    M
+                </div>
+
+                <div class="profile-identity">
+                    <h1 id="profile-username">Username</h1>
+
+                    <span
+                        class="profile-visibility"
+                        id="profile-visibility"
+                    >
+                        Public Profile
+                    </span>
+                </div>
+
+            </div>
+
+            <div class="profile-stats">
+
+                <div class="profile-stat">
+                    <span>Reading</span>
+                    <strong id="profile-reading">0</strong>
+                </div>
+
+                <div class="profile-stat">
+                    <span>Completed</span>
+                    <strong id="profile-completed">0</strong>
+                </div>
+
+                <div class="profile-stat">
+                    <span>Plan to Read</span>
+                    <strong id="profile-planning">0</strong>
+                </div>
+
+                <div class="profile-stat">
+                    <span>Total Manga</span>
+                    <strong id="profile-total">0</strong>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="profile-settings">
+
+            <div class="profile-section-header">
+                <h2>Edit Profile</h2>
+
+                <p>
+                    Update your profile picture and profile visibility.
+                </p>
+            </div>
+
+            <form id="profile-form">
+
+                <div class="form-group">
+                    <label for="profile-picture">
+                        Profile Picture URL
+                    </label>
+
+                    <input
+                        type="url"
+                        id="profile-picture"
+                        name="profile-picture"
+                        placeholder="https://example.com/image.jpg"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="profile-state">
+                        Profile Visibility
+                    </label>
+
+                    <select
+                        id="profile-state"
+                        name="profile-state"
+                    >
+                        <option value="PUBLIC">Public</option>
+                        <option value="PRIVATE">Private</option>
+                    </select>
+                </div>
+
+                <p class="auth-message" id="profile-message"></p>
+
+                <button type="submit" class="auth-submit">
+                    Save Changes
+                </button>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <script src="js/profile.js"></script>
+
+</body>
+</html>
