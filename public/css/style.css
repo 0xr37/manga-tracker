@@ -1185,3 +1185,30 @@ nav a:hover {
         width: 100%;
     }
 }
+
+/* Navigation States */
+
+.main-nav .nav-links a {
+    position: relative;
+}
+
+.main-nav .nav-links a.active {
+    color: var(--primary);
+}
+
+.main-nav .nav-links a.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.5rem;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--primary);
+}
+
+@media (max-width: 480px) {
+    .main-nav .nav-links a.active::after {
+        bottom: -0.3rem;
+    }
+}
