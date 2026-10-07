@@ -972,3 +972,26 @@ nav a:hover {
         gap: 1.25rem;
     }
 }
+
+/* Discover filter actions */
+
+#clear-filters {
+    padding: 0.85rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-light);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        border-color 0.2s ease,
+        color 0.2s ease,
+        background 0.2s ease;
+}
+
+#clear-filters:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}

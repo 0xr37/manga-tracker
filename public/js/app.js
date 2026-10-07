@@ -5,6 +5,8 @@ const searchForm = document.querySelector(".search-form");
 const searchInput = document.getElementById("manga-search");
 const genreFilter = document.getElementById("genre-filter");
 const statusFilter = document.getElementById("status-filter");
+const typeFilter = document.getElementById("type-filter");
+const clearFiltersButton = document.getElementById("clear-filters");
 
 function createMangaCard(manga) {
     const card = document.createElement("article");
@@ -80,6 +82,7 @@ function displayManga(manga) {
 function populateFilters() {
     const genres = new Set();
     const statuses = new Set();
+    const types = new Set();
 
     mangaList.forEach(function(manga) {
         manga.genres.forEach(function(genre) {
@@ -89,10 +92,20 @@ function populateFilters() {
         if (manga.status) {
             statuses.add(manga.status);
         }
+
+        if (manga.type) {
+            types.add(manga.type);
+        }
     });
 
-    genreFilter.innerHTML = '<option value="">All Genres</option>';
-    statusFilter.innerHTML = '<option value="">All Statuses</option>';
+    genreFilter.innerHTML =
+        '<option value="">All Genres</option>';
+
+    statusFilter.innerHTML =
+        '<option value="">All Statuses</option>';
+
+    typeFilter.innerHTML =
+        '<option value="">All Types</option>';
 
     [...genres].sort().forEach(function(genre) {
         const option = document.createElement("option");
@@ -111,12 +124,24 @@ function populateFilters() {
 
         statusFilter.appendChild(option);
     });
+
+    [...types].sort().forEach(function(type) {
+        const option = document.createElement("option");
+
+        option.value = type;
+        option.textContent = type;
+
+        typeFilter.appendChild(option);
+    });
 }
 
 function filterManga() {
-    const searchTerm = searchInput.value.trim().toLowerCase();
+    const searchTerm =
+        searchInput.value.trim().toLowerCase();
+
     const selectedGenre = genreFilter.value;
     const selectedStatus = statusFilter.value;
+    const selectedType = typeFilter.value;
 
     const results = mangaList.filter(function(manga) {
         const genreNames = manga.genres.map(function(genre) {
@@ -134,10 +159,28 @@ function filterManga() {
             selectedStatus === "" ||
             manga.status === selectedStatus;
 
-        return matchesSearch && matchesGenre && matchesStatus;
+        const matchesType =
+            selectedType === "" ||
+            manga.type === selectedType;
+
+        return (
+            matchesSearch &&
+            matchesGenre &&
+            matchesStatus &&
+            matchesType
+        );
     });
 
     displayManga(results);
+}
+
+function clearFilters() {
+    searchInput.value = "";
+    genreFilter.value = "";
+    statusFilter.value = "";
+    typeFilter.value = "";
+
+    displayManga(mangaList);
 }
 
 async function loadManga() {
@@ -147,13 +190,16 @@ async function loadManga() {
         const response = await fetch("/manga/top");
 
         if (!response.ok) {
-            throw new Error(`Request failed: ${response.status}`);
+            throw new Error(
+                `Request failed: ${response.status}`
+            );
         }
 
         mangaList = await response.json();
 
         populateFilters();
         displayManga(mangaList);
+
     } catch (error) {
         console.error("Failed to load manga:", error);
 
@@ -169,5 +215,8 @@ searchForm.addEventListener("submit", function(event) {
 
 genreFilter.addEventListener("change", filterManga);
 statusFilter.addEventListener("change", filterManga);
+typeFilter.addEventListener("change", filterManga);
+
+clearFiltersButton.addEventListener("click", clearFilters);
 
 loadManga();
