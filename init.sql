@@ -13,7 +13,7 @@ CREATE TABLE manga (
     title VARCHAR(255) NOT NULL,
     total_chapters INT CHECK (total_chapters IS NULL OR total_chapters >= 0),
     description TEXT,
-    type VARCHAR(20) DEFAULT 'Manga' CHECK (type IN ('Manga', 'Manhwa', 'Manhua')),
+    type VARCHAR(20) DEFAULT 'Manga' CHECK (type IN ('Manga', 'Manhwa', 'Manhua', 'Novel', 'Light Novel')),
     cover_image_url VARCHAR(500),
     status VARCHAR(20) DEFAULT 'Finished' CHECK (status IN ('Releasing', 'Finished', 'Not Yet Released', 'Hiatus')),
     source VARCHAR(20) DEFAULT 'TENRAI' CHECK (source IN ('TENRAI', 'ANILIST', 'MAL')),

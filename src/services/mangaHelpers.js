@@ -54,7 +54,7 @@ async function insertMissingManga(client, mangaData){
             VALUES ($1, $2, $3, $4, $5, $6, $7)
             RETURNING id
             `, [manga.title, 
-                manga.chapters, 
+                manga.total_chapters, 
                 manga.description, 
                 manga.type, 
                 manga.cover_image_url, 
@@ -84,8 +84,8 @@ async function insertMissingManga(client, mangaData){
         const {mal_id, ...newMangaData} = manga;
 
         insertedManga.push({
-            ...newMangaData,
-            id: mangaResultID
+            id: mangaResultID,
+            ...newMangaData
         })
     }
 
@@ -99,13 +99,46 @@ async function getTop50MangaTenrai(){
         type: "manga,manhwa,manhua"
     })
 
-    const result = await tenrai_fetch(params)
+    const result = await tenrai_fetch('top/manga', params)
 
     return tenrai_dataNorm(result);
 }
 
 function omitParams(obj){
-    return obj.map(({source, ...rest}) => rest)
+    return obj.map(({source, genres, ...rest}) => rest)
+}
+
+async function fetchMangaByMalID(id, client){
+    const mangaData = omitParams(await insertMissingManga(client, tenrai_dataNorm(await tenrai_fetch(`manga/${id}`))))
+
+    return mangaData;
+}
+
+// checks if id is in manga_reference table
+/**
+ * 
+ * @param {import('pg').PoolClient} client 
+ * @param {(string|number)} id 
+ * @param {string} key 
+ * @returns 
+ */
+async function findMangaByID(client, id, key = 'id'){
+   return await client.query(`
+        SELECT id, mal_id
+        FROM manga_reference
+        WHERE ${key} = $1
+        `, [id]
+    )
+}
+
+// gets manga info by its id
+async function getMangaByID(client, id){
+    return await client.query(`
+        SELECT id, title, total_chapters, description, type, cover_image_url, status
+        FROM manga
+        WHERE id = $1
+        `, [id]
+    )
 }
 
 module.exports = {
@@ -113,5 +146,8 @@ module.exports = {
     insertMangaGenres,
     insertMissingManga,
     getTop50MangaTenrai,
-    omitParams
+    omitParams,
+    fetchMangaByMalID,
+    findMangaByID,
+    getMangaByID
 };
