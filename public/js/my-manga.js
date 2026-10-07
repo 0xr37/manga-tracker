@@ -1,3 +1,4 @@
+// Temporary frontend data until the authenticated user library API is connected.
 const libraryManga = [
     {
         title: "Vinland Saga",
