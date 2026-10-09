@@ -1,15 +1,19 @@
 const express = require('express');
+const cookieParser = require('cookie-parser');
 const PORT = process.env.PORT || 3000;
 
 const {logRequest} = require('./middleware/httplog.js');
 const mangaRouter = require('./routes/manga.js')
+const authRouter = require('./routes/auth.js')
 
 const app = express();
 
 app.use(express.json())
 app.use(express.urlencoded({extended: true}));
+app.use(cookieParser());
 app.use(logRequest);
 app.use('/manga', mangaRouter)
+app.use('/auth', authRouter);
 
 app.get('/', (req, res) => {
     res.json({
