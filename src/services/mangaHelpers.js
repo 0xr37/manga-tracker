@@ -24,31 +24,48 @@ async function insertMangaGenres(client, mangaId, genreIds) {
     );
 }
 
+/**
+ * 
+ * @param {import('pg').PoolClient} client 
+ * @param {JSON} mangaData 
+ * @returns 
+ */
 async function insertMissingManga(client, mangaData){
     const malIds = mangaData.map(manga => manga.mal_id).filter(id => id !== null);
-    const insertedManga = [];
+    const returnData = [];
 
     if (malIds.length === 0 ){
         return;
     }
 
-    // Get existing mal_ids in manga_reference
     const existingMangas = await client.query(`
-        SELECT mal_id FROM manga_reference
+        SELECT id, mal_id FROM manga_reference
         WHERE mal_id = ANY($1::int[])
         `, [malIds]
     )
 
-    const existingIds = new Set(existingMangas.rows.map(row => row.mal_id))
+    // constant mapping the mal_id to row.id. This contains any existing entries that we already have within our db
+    const existingIds = new Map(existingMangas.rows.map(row => [row.mal_id, row.id]))
 
     for (const manga of mangaData){
-        // check if the manga we're trying to upsert already exists in manga_refernce
-        if (manga.mal_id === null || existingIds.has(manga.mal_id)){
+        if (manga.mal_id === null){
             continue;
         }
 
-        //console.log(manga)
-        // if not insert manga into manga table
+        // check if manga already exists in db
+        if (existingIds.has(manga.mal_id)){
+            const id = existingIds.get(manga.mal_id)
+
+            const {mal_id, ...newMangaData} = manga;
+
+            // use local id instead of mal_id
+            returnData.push({
+                id: id,
+                ...newMangaData
+            })
+            continue;
+        }
+
         const mangaResult = await client.query(`
             INSERT INTO manga (title, total_chapters, description, type, cover_image_url, status, source)
             VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -83,13 +100,13 @@ async function insertMissingManga(client, mangaData){
 
         const {mal_id, ...newMangaData} = manga;
 
-        insertedManga.push({
+        returnData.push({
             id: mangaResultID,
             ...newMangaData
         })
     }
 
-    return insertedManga;
+    return returnData;
 }
 
 async function getTop50MangaTenrai(){
@@ -116,7 +133,10 @@ async function getTop50MangaTenrai(){
 }
 
 function omitParams(obj){
-    return obj.map(({source, genres, ...rest}) => rest)
+    return obj.map(({source, genres, ...rest}) => ({
+        ...rest,
+        genres: genres.map(genre => genre.id)
+    }))
 }
 
 async function fetchMangaByMalID(id, client){
