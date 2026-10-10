@@ -45,7 +45,7 @@ async function getPopular (req, res) {
         console.log(`Creating new cache`)
 
         if (cached && cached.expires_at){
-            console.log(`Cached date: ${cached.expires_at}\nTime: ${Date.now()}\nNeed new cache:${cached.expires_at > Date.now()}`)
+            console.log(`Cached date: ${cached.expires_at}\nTime: ${Date.now()}\nNeed new cache:${cached.expires_at < Date.now()}`)
         } else{
             console.log(`No existing cache`)
         }

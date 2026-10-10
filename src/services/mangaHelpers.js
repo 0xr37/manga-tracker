@@ -96,12 +96,23 @@ async function getTop50MangaTenrai(){
     const params = new URLSearchParams({
         page: 1,
         limit: 50,
-        type: "manga,manhwa,manhua"
+        type: "manga,manhwa,manhua,novel,lightnovel"
     })
 
     const result = await tenrai_fetch('top/manga', params)
+    console.log("API result count:", result.data?.length);
 
-    return tenrai_dataNorm(result);
+    const normalized = tenrai_dataNorm(result);
+    console.log("Normalized result count:", normalized.length);
+
+    const missing = findMissingMalIds(result, normalized)
+
+    if (missing.length > 0){
+        console.log("Missing mal_ids:", missing);
+        console.log(`\nTotal missing: ${missing.length}`);
+    }
+
+    return normalized;
 }
 
 function omitParams(obj){
@@ -139,6 +150,19 @@ async function getMangaByID(client, id){
         WHERE id = $1
         `, [id]
     )
+}
+
+// debugging incase api output doesnt match normalizeddata
+function findMissingMalIds(apiOutput, normalizedData) {
+  // Extract mal_ids from normalized data (create a Set for O(1) lookup)
+  const normalizedMalIds = new Set(normalizedData.map(item => item.mal_id));
+  
+  // Find mal_ids in API data that aren't in normalized data
+  const missingMalIds = apiOutput.data
+    .map(item => item.mal_id)
+    .filter(malId => !normalizedMalIds.has(malId));
+  
+  return missingMalIds;
 }
 
 module.exports = {
