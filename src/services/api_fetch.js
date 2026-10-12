@@ -37,7 +37,7 @@ exports.tenrai_fetch = async (endpoint, params = null) => {
     var api_url = `${base}${endpoint}`
 
     if (params !== null){
-        api_url = api_url + `?${params.toString}`
+        api_url = `${api_url}?${params.toString()}`;
     }
 
     const response = await fetch(api_url);
@@ -61,7 +61,7 @@ exports.tenrai_dataNorm = (rawMangaData) => {
 
     const allowedTypes = new Set([
         "Novel",
-        "Light-Novel",
+        "Light Novel",
         "Manga",
         "Manhwa",
         "Manhua"
@@ -83,7 +83,7 @@ exports.tenrai_dataNorm = (rawMangaData) => {
             .filter((genre) => Number.isInteger(genre.mal_id) && genre.name)
             .map((genre) => ({
                 id: genre.mal_id,
-                name: genre.name
+                name: genre.name // remove this down the line and create endpoint for retrieving genre names
             }))
     }));
 }

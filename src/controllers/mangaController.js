@@ -45,7 +45,7 @@ async function getPopular (req, res) {
         console.log(`Creating new cache`)
 
         if (cached && cached.expires_at){
-            console.log(`Cached date: ${cached.expires_at}\nTime: ${Date.now()}\nNeed new cache:${cached.expires_at > Date.now()}`)
+            console.log(`Cached date: ${cached.expires_at}\nTime: ${Date.now()}\nNeed new cache:${cached.expires_at < Date.now()}`)
         } else{
             console.log(`No existing cache`)
         }
@@ -106,13 +106,13 @@ async function getManga(req, res) {
     const mangaID = Number(req.params.id)
     var malID = req.query.malid
 
-    if (!Number.isInteger(mangaID) && !(mangaID >= 0)){
+    if (!Number.isInteger(mangaID) || !(mangaID >= 0)){
         res.status(400).json({message: "id must be a valid integer"})
         return;
     }
     if (malID !== undefined){
         malID = Number(malID)
-        if (!Number.isInteger(malID) && !(malID > 0)){
+        if (!Number.isInteger(malID) || !(malID > 0)){
             res.status(400).json({message: "malID must be a valid integer"})
             return;
         }
