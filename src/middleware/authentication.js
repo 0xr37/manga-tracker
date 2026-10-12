@@ -27,7 +27,7 @@ function verifyAccessToken(req, res, next){
     }
 }
 
-async function verifyRefreshToken(req, rest, next){
+async function verifyRefreshToken(req, res, next){
     const refreshToken = req.cookies.refreshToken
 
     if (!refreshToken){

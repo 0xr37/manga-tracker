@@ -85,6 +85,7 @@ async function getPopular (req, res) {
     }
 }
 
+// debuging purposes for now
 async function getMangas(req, res){
     try{
         const result = await pool.query(`
