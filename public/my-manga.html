@@ -53,6 +53,11 @@
                 </div>
 
                 <div class="summary-card">
+                    <span class="summary-label">Paused</span>
+                    <strong id="paused-count">0</strong>
+                </div>
+
+                <div class="summary-card">
                     <span class="summary-label">Total Manga</span>
                     <strong id="total-count">0</strong>
                 </div>
@@ -64,8 +69,7 @@
                 <button type="button" data-status="Reading">Reading</button>
                 <button type="button" data-status="Completed">Completed</button>
                 <button type="button" data-status="Plan to Read">Plan to Read</button>
-                <button type="button" data-status="On Hold">On Hold</button>
-                <button type="button" data-status="Dropped">Dropped</button>
+                <button type="button" data-status="Paused">Paused</button>
             </div>
 
             <div class="library-list" id="library-list">
@@ -89,8 +93,7 @@
                         <option value="Reading">Reading</option>
                         <option value="Completed">Completed</option>
                         <option value="Plan to Read">Plan to Read</option>
-                        <option value="On Hold">On Hold</option>
-                        <option value="Dropped">Dropped</option>
+                        <option value="Paused">Paused</option>
                     </select>
 
                     <label for="edit-progress">Chapter Progress</label>

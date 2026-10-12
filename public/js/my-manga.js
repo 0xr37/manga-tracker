@@ -32,6 +32,7 @@ const filterButtons = document.querySelectorAll(".library-filters button");
 const readingCount = document.getElementById("reading-count");
 const completedCount = document.getElementById("completed-count");
 const planningCount = document.getElementById("planning-count");
+const pausedCount = document.getElementById("paused-count");
 const totalCount = document.getElementById("total-count");
 
 const editOverlay = document.getElementById("edit-overlay");
@@ -57,9 +58,14 @@ function updateSummary() {
         return manga.status === "Plan to Read";
     }).length;
 
+    const paused = libraryManga.filter(function(manga) {
+        return manga.status === "Paused";
+    }).length;
+
     readingCount.textContent = reading;
     completedCount.textContent = completed;
     planningCount.textContent = planning;
+    pausedCount.textContent = paused;
     totalCount.textContent = libraryManga.length;
 }
 
