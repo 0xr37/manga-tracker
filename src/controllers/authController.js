@@ -19,7 +19,7 @@ function setAuthCookies(res, accessToken, refreshToken){
 }
 
 async function authRegister(req, res) {
-    const {username, password} = req.body;
+    const {username, password, state} = req.body;
 
     if (!username || !password) {
         return res.status(400).json({error: 'No username or password provided'});
@@ -27,6 +27,10 @@ async function authRegister(req, res) {
 
     if (typeof username !== 'string') {
         return res.status(400).json({error: 'Username must be a string'});
+    }
+
+    if (state !== "PUBLIC" && state !== "PRIVATE"){
+        return res.status(400).json({error: "State must be either PUBLIC or PRIVATE"})
     }
 
     const client = await pool.connect();
@@ -45,9 +49,9 @@ async function authRegister(req, res) {
         const passwordHash = await bcrypt.hash(password, 10);
         const userResult = await client.query(`
             INSERT INTO users (username, password_hash, state)
-            VALUES ($1, $2, 'PUBLIC')
+            VALUES ($1, $2, $3)
             RETURNING id, username
-        `, [username.toLowerCase(), passwordHash]);
+        `, [username.toLowerCase(), passwordHash, state]);
 
         const user = userResult.rows[0];
         const accessToken = createAccessToken(user);

@@ -90,7 +90,7 @@ async function revokeRefreshToken(userId, token){
     }
 }
 
-async function getRefreshToken(userId, token){
+async function getRefreshToken(userId, token) {
     const client = await pool.connect();
 
     try {
@@ -98,19 +98,28 @@ async function getRefreshToken(userId, token){
             SELECT token_hash
             FROM refreshTokens
             WHERE user_id = $1
+            AND expires_at > NOW()
             ORDER BY created_at DESC
-            LIMIT 1
         `, [userId]);
 
         if (response.rowCount === 0) {
             return false;
         }
 
-        return bcrypt.compare(token, response.rows[0].token_hash);
+        // Check token against all valid tokens (returns true if any match)
+        for (const row of response.rows) {
+            const isValid = await bcrypt.compare(token, row.token_hash);
+            if (isValid) {
+                return true;
+            }
+        }
+
+        return false;
     } finally {
         client.release();
     }
 }
+
 
 module.exports = {
     createAccessToken,
