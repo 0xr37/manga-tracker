@@ -109,3 +109,11 @@ CREATE TABLE activity_history (
 
 CREATE INDEX idx_user_created ON activity_history (user_id, created_at);
 CREATE INDEX idx_manga_created ON activity_history (manga_id, created_at);
+
+CREATE TABLE IF NOT EXISTS refreshtokens (
+    id SERIAL PRIMARY KEY,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

@@ -1212,3 +1212,7 @@ nav a:hover {
         bottom: -0.3rem;
     }
 }
+
+.profile-logout {
+    margin-top: 20px;
+}
