@@ -33,16 +33,26 @@ passwordToggles.forEach(function(toggle) {
     });
 });
 
-registerForm.addEventListener("submit", function(event) {
+registerForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     registerMessage.textContent = "";
     registerMessage.classList.remove("error");
 
-    if (password.value !== confirmPassword.value) {
-        registerMessage.textContent =
-            "Passwords do not match.";
+    const username =
+        document.getElementById("username").value.trim();
 
+    const submitButton =
+        registerForm.querySelector('button[type="submit"]');
+
+    if (!username) {
+        registerMessage.textContent = "Please enter a username.";
+        registerMessage.classList.add("error");
+        return;
+    }
+
+    if (password.value !== confirmPassword.value) {
+        registerMessage.textContent = "Passwords do not match.";
         registerMessage.classList.add("error");
         return;
     }
@@ -50,11 +60,41 @@ registerForm.addEventListener("submit", function(event) {
     if (password.value.length < 8) {
         registerMessage.textContent =
             "Password must be at least 8 characters.";
-
         registerMessage.classList.add("error");
         return;
     }
 
-    registerMessage.textContent =
-        "Registration will be available once authentication is connected.";
+    submitButton.disabled = true;
+    registerMessage.textContent = "Creating your account...";
+
+    try {
+        const response = await fetch("/auth/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "include",
+            body: JSON.stringify({
+                username: username,
+                password: password.value
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Registration failed.");
+        }
+
+        registerMessage.textContent =
+            "Account created successfully! Redirecting...";
+
+        window.location.href = "my-manga.html";
+
+    } catch (error) {
+        registerMessage.textContent = error.message;
+        registerMessage.classList.add("error");
+    } finally {
+        submitButton.disabled = false;
+    }
 });

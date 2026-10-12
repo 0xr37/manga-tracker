@@ -24,9 +24,42 @@ passwordToggles.forEach(function(toggle) {
     });
 });
 
-loginForm.addEventListener("submit", function(event) {
+loginForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    loginMessage.textContent =
-        "Login will be available once authentication is connected.";
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+
+    loginMessage.textContent = "Logging in...";
+    submitButton.disabled = true;
+
+    try {
+        const response = await fetch("/auth/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            credentials: "include",
+            body: JSON.stringify({
+                username: username,
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Login failed.");
+        }
+
+        loginMessage.textContent = "Login successful! Redirecting...";
+
+        window.location.href = "my-manga.html";
+
+    } catch (error) {
+        loginMessage.textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
+    }
 });
