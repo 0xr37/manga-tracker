@@ -105,13 +105,13 @@ async function getManga(req, res) {
     const mangaID = Number(req.params.id)
     var malID = req.query.malid
 
-    if (!Number.isInteger(mangaID) && !(mangaID >= 0)){
+    if (!Number.isInteger(mangaID) || !(mangaID >= 0)){
         res.status(400).json({message: "id must be a valid integer"})
         return;
     }
     if (malID !== undefined){
         malID = Number(malID)
-        if (!Number.isInteger(malID) && !(malID > 0)){
+        if (!Number.isInteger(malID) || !(malID > 0)){
             res.status(400).json({message: "malID must be a valid integer"})
             return;
         }
