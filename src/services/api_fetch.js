@@ -27,17 +27,21 @@ exports.anilist_fetch = async (query, variables, url = "https://graphql.anilist.
 }
 
 /**
- * 
- * @param {string} url 
- * @param {URLSearchParams} params 
+ *
+ * @param {string} endpoint
+ * @param {URLSearchParams} params
  * @returns {json}
  */
-exports.tenrai_fetch = async (params, url = "https://api.tenrai.org/v1/top/manga") => {
-    
-    const api_url = `${url}?${params.toString()}`
+exports.tenrai_fetch = async (endpoint, params = null) => {
+    const base = "https://api.tenrai.org/v1/"
+    var api_url = `${base}${endpoint}`
+
+    if (params !== null){
+        api_url = `${api_url}?${params.toString()}`;
+    }
 
     const response = await fetch(api_url);
-    if (!response.ok){
+    if (!response.ok || response.status !== 200){
         const errorText = await response.text();
 
         throw new Error(`Request failed: ${response.status} ${response.statusText}\n${errorText}`)
@@ -55,10 +59,21 @@ exports.tenrai_dataNorm = (rawMangaData) => {
         "On Hiatus": "Hiatus"
     }
 
-    const mangaData = rawMangaData.data.map(manga => ({
+    const allowedTypes = new Set([
+        "Novel",
+        "Light Novel",
+        "Manga",
+        "Manhwa",
+        "Manhua"
+    ])
+
+    // tenrai api returns data as a json object when theres only one result
+    const mangaList = Array.isArray(rawMangaData.data) ? rawMangaData.data : [rawMangaData.data]
+
+    return mangaList.filter((manga) => allowedTypes.has(manga.type)).map(manga => ({
         mal_id: manga.mal_id,
         title: manga.title_english ?? manga.title,
-        chapters: manga.chapters,
+        total_chapters: manga.chapters,
         description: manga.synopsis,
         type: manga.type,
         cover_image_url: manga.images.jpg.image_url,
@@ -68,11 +83,9 @@ exports.tenrai_dataNorm = (rawMangaData) => {
             .filter((genre) => Number.isInteger(genre.mal_id) && genre.name)
             .map((genre) => ({
                 id: genre.mal_id,
-                name: genre.name
+                name: genre.name // remove this down the line and create endpoint for retrieving genre names
             }))
     }));
-
-    return mangaData;
 }
 
 async function getTop50MangaAniList(){
@@ -95,7 +108,7 @@ async function getTop50MangaAniList(){
                 }
             }
         }
-    
+
     `
     const variables = {
         page: 1,
