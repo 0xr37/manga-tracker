@@ -75,6 +75,8 @@ CREATE TABLE ratings (
     UNIQUE (user_manga_id)
 );
 
+CREATE INDEX idx_ratings_um_id ON ratings (user_manga_id);
+
 CREATE TABLE follows (
     id SERIAL PRIMARY KEY,
     follower_id INT NOT NULL,

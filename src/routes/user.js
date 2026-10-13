@@ -1,7 +1,7 @@
 const express = require('express');
 
 const {verifyAccessToken} = require('../middleware/authentication')
-const {getUser} = require('../controllers/userController')
+const {getUser, getMyManga, postMyManga} = require('../controllers/userController')
 
 const router = express.Router()
 
@@ -15,7 +15,9 @@ router.use((req, res, next) => {
     next()
 })
 
-router.get('/', getUser)
 // router.get('/', verifyAccessToken, getUser)
+router.get('/', getUser)
+router.get('/myManga', getMyManga)
+router.post('/myManga', postMyManga)
 
 module.exports = router;
