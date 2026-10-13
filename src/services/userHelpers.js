@@ -22,7 +22,7 @@ async function findUserManga(client, queryID, userID){
         const response = await client.query(`
             SELECT um.id, um.user_id, um.manga_id, um.status, um.chapters_read, 
             um.started_date, um.completed_date, um.created_at,
-            r.rating, r.comment
+            r.id, r.rating, r.comment
             FROM user_manga um
             LEFT JOIN ratings r
             ON um.id = r.user_manga_id

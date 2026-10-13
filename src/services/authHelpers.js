@@ -12,7 +12,7 @@ const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 function createRefreshToken(user){
     return jwt.sign(
         {
-            sub: String(user.id),
+            sub: Number(user.id),
             username: user.username,
             type: 'refresh'
         },
@@ -26,7 +26,7 @@ function createRefreshToken(user){
 function createAccessToken(user){
     return jwt.sign(
         {
-            sub: String(user.id),
+            sub: Number(user.id),
             username: user.username,
             type: 'access'
         },
