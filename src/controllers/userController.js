@@ -54,6 +54,7 @@ async function getUser(req, res){
 
 async function getMyManga(req, res){
     const userid = req.user?.sub ?? null
+    const client = await pool.connect()
 
     const userMangaRows = findUserManga(client, userid, userid)
 
@@ -148,6 +149,8 @@ async function postMyReview(req, res){
     const isRating = rating !== null ? Number(rating) : null // Accept number & null. But Number(null) = 0
     const comment = typeof reviewComment === 'string' ? reviewComment : null
     var userReviewExists = null;
+
+    logger.debug("Starting postMyReview")
 
     if (!Number.isInteger(user_manga_id) || user_manga_id <= 0){
         return res.status(400).json({error: "user_manga_id must be a positiv integer"})

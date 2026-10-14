@@ -17,6 +17,15 @@ router.use((req, res, next) => {
     next()
 })
 
+router.use((req, res, next) => {
+    req.logger = req.logger.child({
+        userid: req.user?.sub,
+        username: req.user?.username,
+    })
+
+    next()
+})
+
 //router.use(verifyAccessToken)
 
 router.get('/', getUser)

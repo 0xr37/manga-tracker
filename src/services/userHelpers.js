@@ -2,6 +2,7 @@
 const { Pool } = require('pg');
 const pool = require('../db')
 const logger = require('../logger');
+const { query } = require('winston');
 
 /**
  * 
@@ -12,7 +13,7 @@ const logger = require('../logger');
 async function findUserManga(client, queryID, userID){
     const childLogger = logger.child({
         userID,
-        queryID: id
+        queryID,
     })
 
     try{
@@ -26,7 +27,7 @@ async function findUserManga(client, queryID, userID){
             FROM user_manga um
             LEFT JOIN ratings r
             ON um.id = r.user_manga_id
-            WHERE um.id = $1`, [id]
+            WHERE um.id = $1`, [queryID]
         )
 
         if (!(response.rowCount >= 1)){
@@ -39,8 +40,9 @@ async function findUserManga(client, queryID, userID){
         childLogger.debug("Returning getUserManga rows:", {rowCount: response.rowCount})
         return userMangaRows;
     } catch (error){
-        childLogger.error("gtUserManga failed", {
-            error: error
+        childLogger.error("getUserManga failed", {
+            error: error.message,
+            stack: error.stack,
         })
 
     }
