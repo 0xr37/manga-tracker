@@ -1,30 +1,12 @@
-// Temporary frontend data until the authenticated user library API is connected.
-const libraryManga = [
-    {
-        title: "Vinland Saga",
-        status: "Reading",
-        progress: 87,
-        chapters: 220,
-        rating: 9,
-        cover_image_url: null
-    },
-    {
-        title: "Monster",
-        status: "Completed",
-        progress: 162,
-        chapters: 162,
-        rating: 10,
-        cover_image_url: null
-    },
-    {
-        title: "Berserk",
-        status: "Plan to Read",
-        progress: 0,
-        chapters: 380,
-        rating: null,
-        cover_image_url: null
-    }
-];
+// Manga collection loaded from the authenticated user's database.
+let libraryManga = [];
+
+const statusLabels = {
+    READING: "Reading",
+    COMPLETED: "Completed",
+    PLANNING: "Plan to Read",
+    PAUSED: "Paused"
+};
 
 const libraryList = document.getElementById("library-list");
 const filterButtons = document.querySelectorAll(".library-filters button");
@@ -169,7 +151,7 @@ function createLibraryItem(manga) {
     libraryList.appendChild(item);
 }
 
-function removeManga(manga) {
+async function removeManga(manga) {
     const confirmed = confirm(
         `Remove ${manga.title} from My Manga?`
     );
@@ -178,14 +160,31 @@ function removeManga(manga) {
         return;
     }
 
-    const index = libraryManga.indexOf(manga);
+    try {
+        const response = await fetch(
+            `/me/myManga/${manga.id}`,
+            {
+                method: "DELETE",
+                credentials: "include"
+            }
+        );
 
-    if (index !== -1) {
-        libraryManga.splice(index, 1);
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(`Delete failed: ${response.status}`);
+        }
+
+        // Reload the collection from PostgreSQL.
+        await loadLibrary();
+
+    } catch (error) {
+        console.error("Failed to remove manga:", error);
+        alert("Unable to remove manga. Please try again.");
     }
-
-    updateSummary();
-    displayLibrary(libraryManga);
 }
 
 function displayLibrary(manga) {
@@ -219,7 +218,7 @@ function closeEditModal() {
     editingManga = null;
 }
 
-editForm.addEventListener("submit", function(event) {
+editForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     if (editingManga === null) {
@@ -234,14 +233,20 @@ editForm.addEventListener("submit", function(event) {
             : Number(editRating.value);
 
     if (
-        newProgress < 0 ||
+    !Number.isInteger(newProgress) ||
+    newProgress < 0 ||
+    (
+        editingManga.chapters !== null &&
         newProgress > editingManga.chapters
+    )
     ) {
-        alert(
-            `Progress must be between 0 and ${editingManga.chapters}.`
-        );
+    alert(
+        editingManga.chapters === null
+            ? "Progress must be a non-negative whole number."
+            : `Progress must be between 0 and ${editingManga.chapters}.`
+    );
 
-        return;
+    return;
     }
 
     if (
@@ -252,14 +257,45 @@ editForm.addEventListener("submit", function(event) {
         return;
     }
 
-    editingManga.status = editStatus.value;
-    editingManga.progress = newProgress;
-    editingManga.rating = newRating;
+        const statusValues = {
+        "Reading": "READING",
+        "Completed": "COMPLETED",
+        "Plan to Read": "PLANNING",
+        "Paused": "PAUSED"
+    };
 
-    closeEditModal();
+    try {
+        const response = await fetch(
+            `/me/myManga/${editingManga.id}`,
+            {
+                method: "PATCH",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: statusValues[editStatus.value],
+                    chapters_read: newProgress
+                })
+            }
+        );
 
-    updateSummary();
-    displayLibrary(libraryManga);
+        if (!response.ok) {
+            throw new Error(`Update failed: ${response.status}`);
+        }
+
+        editingManga.status = editStatus.value;
+        editingManga.progress = newProgress;
+
+        closeEditModal();
+
+        updateSummary();
+        displayLibrary(libraryManga);
+
+    } catch (error) {
+        console.error("Failed to update manga:", error);
+        alert("Unable to save changes. Please try again.");
+    }
 });
 
 cancelEdit.addEventListener("click", closeEditModal);
@@ -287,38 +323,42 @@ filterButtons.forEach(function(button) {
     });
 });
 
-async function loadLibraryCovers() {
+async function loadLibrary() {
     try {
-        const response = await fetch("/manga/top");
+        const response = await fetch("/me/myManga", {
+            credentials: "include"
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "/login.html";
+            return;
+        }
 
         if (!response.ok) {
-            throw new Error(
-                `Request failed: ${response.status}`
-            );
+            throw new Error(`Request failed: ${response.status}`);
         }
 
         const mangaData = await response.json();
 
-        libraryManga.forEach(function(libraryItem) {
-            const matchingManga = mangaData.find(function(manga) {
-                return (
-                    manga.title.toLowerCase() ===
-                    libraryItem.title.toLowerCase()
-                );
-            });
-
-            if (matchingManga) {
-                libraryItem.cover_image_url =
-                    matchingManga.cover_image_url;
-            }
+        libraryManga = mangaData.map(function(manga) {
+            return {
+                id: manga.user_manga_id,
+                mangaId: manga.manga_id,
+                title: manga.title,
+                status: statusLabels[manga.status] || manga.status,
+                progress: manga.chapters_read || 0,
+                chapters: manga.total_chapters,
+                rating: manga.rating,
+                cover_image_url: manga.cover_image_url
+            };
         });
 
+        updateSummary();
         displayLibrary(libraryManga);
+
     } catch (error) {
-        console.error(
-            "Failed to load library covers:",
-            error
-        );
+        console.error("Failed to load manga collection:", error);
+        libraryList.textContent = "Failed to load your manga collection.";
     }
 }
 
@@ -326,4 +366,4 @@ filterButtons[0].classList.add("active");
 
 updateSummary();
 displayLibrary(libraryManga);
-loadLibraryCovers();
+loadLibrary();

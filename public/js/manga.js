@@ -140,4 +140,52 @@ async function loadMangaDetails() {
     }
 }
 
+const addMangaButton = document.getElementById("add-manga-button");
+
+addMangaButton.addEventListener("click", async function() {
+    if (!selectedId) {
+        return;
+    }
+
+    addMangaButton.disabled = true;
+    addMangaButton.textContent = "Adding...";
+
+    try {
+        const response = await fetch(
+            `/me/myManga/${encodeURIComponent(selectedId)}`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: "PLANNING",
+                    chapters_read: 0,
+                    started_date: null,
+                    completed_date: null
+                })
+            }
+        );
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "/login.html";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(`Failed to add manga: ${response.status}`);
+        }
+
+        addMangaButton.textContent = "Added to My Manga!";
+
+    } catch (error) {
+        console.error("Failed to add manga:", error);
+        alert("Unable to add manga. It may already be in your collection.");
+
+        addMangaButton.disabled = false;
+        addMangaButton.textContent = "Add to My Manga";
+    }
+});
+
 loadMangaDetails();

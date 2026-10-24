@@ -1,6 +1,12 @@
-const express = require('express');
+const logger = require('../logger');
 
-exports.logRequest = async (req, res, next) => {
-    console.log(`${req.method} request to ${req.path}`);
+exports.logRequest = (req, res, next) => {
+    req.logger = logger.child({
+        method: req.method,
+        path: req.path
+    });
+
+    req.logger.info('Incoming request');
+
     next();
 };
