@@ -167,7 +167,7 @@ async function postMyReview(req, res){
     } = req.body
 
     const user_manga_id = Number(userMangaId)
-    const isRating = rating !== null ? Number(rating) : null // Accept number & null. But Number(null) = 0
+    const isRating = rating === null ? null : Number(rating)
     const comment = typeof reviewComment === 'string' ? reviewComment : null
     var userReviewExists = null;
 
@@ -177,25 +177,27 @@ async function postMyReview(req, res){
         return res.status(400).json({error: "user_manga_id must be a positiv integer"})
     }
 
-    // 
-    if (isRating !== null && (isNaN(isRating) || isRating < 0 || isRating > 10)){
-        return res.status(400).json({error: "Rating must be null or valid integer between 0-10"})
-    }  
+    if (
+    isRating !== null &&
+    (
+        !Number.isFinite(isRating) ||
+        isRating < 1 ||
+        isRating > 10 ||
+        !Number.isInteger(isRating * 10)
+    )
+    )    
+    {
+    return res.status(400).json
+    (
+        {
+        error: "Rating must be between 1 and 10, with at most one decimal place"
+        }
+    )
+    }
 
     const client = await pool.connect()
 
     try{
-        logger.debug("Checking if rating already exists")
-        userReviewExists = await client.query(`
-            SELECT id FROM ratings
-            WHERE user_manga_id = $1
-            `, [user_manga_id]
-        )
-
-        if (userReviewExists.rowCount >= 1){
-            return res.status(400).json({error: "Review already exist"})
-        }
-
         logger.debug("Checking if manga is in user_manga")
         const isMangaInUserTable = await client.query(`
             SELECT id FROM user_manga
@@ -211,11 +213,15 @@ async function postMyReview(req, res){
             user_manga_id
         })
 
-        const response = await client.query(`
+        const response = await client.query
+        (`
             INSERT INTO ratings (user_manga_id, rating, comment)
             VALUES ($1, $2, $3)
-            RETURNING id, user_manga_id, rating, comment
-            `, [user_manga_id, rating, comment]
+            ON CONFLICT (user_manga_id)
+            DO UPDATE SET
+            rating = EXCLUDED.rating,
+            comment = COALESCE(EXCLUDED.comment, ratings.comment)
+            `, [user_manga_id, isRating, comment]
         )
 
         return res.status(201).json(response.rows[0])

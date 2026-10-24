@@ -96,7 +96,9 @@ function createLibraryItem(manga) {
     progress.appendChild(progressLabel);
     progress.appendChild(
         document.createTextNode(
-            `${manga.progress} / ${manga.chapters} chapters`
+            manga.chapters === null
+                ? `${manga.progress} chapters read`
+                : `${manga.progress} / ${manga.chapters} chapters`
         )
     );
 
@@ -284,8 +286,27 @@ editForm.addEventListener("submit", async function(event) {
             throw new Error(`Update failed: ${response.status}`);
         }
 
+        const ratingResponse = await fetch(
+        `/me/myManga/${editingManga.id}/rating`,
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    rating: newRating
+                })
+            }
+        );
+
+        if (!ratingResponse.ok) {
+            throw new Error(`Rating update failed: ${ratingResponse.status}`);
+        }
+
         editingManga.status = editStatus.value;
         editingManga.progress = newProgress;
+        editingManga.rating = newRating;
 
         closeEditModal();
 

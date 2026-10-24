@@ -69,7 +69,7 @@ CREATE INDEX idx_manga_genres_genre ON manga_genres (genre_id);
 CREATE TABLE ratings (
     id SERIAL PRIMARY KEY,
     user_manga_id INT NOT NULL,
-    rating INT CHECK (rating >= 0 AND rating <= 10),
+    rating NUMERIC(3,1) CHECK (rating >= 0 AND rating <= 10),
     comment TEXT,
     FOREIGN KEY (user_manga_id) REFERENCES user_manga(id) ON DELETE CASCADE,
     UNIQUE (user_manga_id)
