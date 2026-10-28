@@ -215,10 +215,323 @@ async function postMyReview(req, res){
     }
 }
 
+async function patchMyManga(req, res){
+    const userid = req.user?.sub
+    const mangaId = Number(req.params.mangaId)
+    const logger = req.logger
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/
+
+    if (!Number.isInteger(mangaId) || mangaId <= 0){
+        return res.status(400).json({error: "mangaId must be a positive integer"})
+    }
+
+    const body = req.body ?? {}
+    const { status, chapters_read, started_date, completed_date } = body
+
+    const hasStatus = typeof status !== 'undefined'
+    const hasChaptersRead = typeof chapters_read !== 'undefined'
+    const hasStartedDate = typeof started_date !== 'undefined'
+    const hasCompletedDate = typeof completed_date !== 'undefined'
+
+    if (!hasStatus && !hasChaptersRead && !hasStartedDate && !hasCompletedDate){
+        return res.status(400).json({error: "No update fields provided"})
+    }
+
+    let normalizedStatus = null
+    if (hasStatus){
+        normalizedStatus = typeof status === 'string' ? status.toUpperCase() : ''
+
+        if (!['READING', 'COMPLETED', 'PAUSED', 'PLANNING'].includes(normalizedStatus)){
+            return res.status(400).json({error: "status must be READING, COMPLETED, PAUSED, or PLANNING"})
+        }
+    }
+
+    let chaptersRead = null
+    if (hasChaptersRead){
+        chaptersRead = Number(chapters_read)
+
+        if (!Number.isInteger(chaptersRead) || chaptersRead < 0){
+            return res.status(400).json({error: "chapters_read must be an integer >= 0"})
+        }
+    }
+
+    let startedDate = null
+    if (hasStartedDate){
+        startedDate = started_date
+
+        if (startedDate !== null && (typeof startedDate !== 'string' || !dateRegex.test(startedDate))){
+            return res.status(400).json({error: "started_date must be null or YYYY-MM-DD"})
+        }
+    }
+
+    let completedDate = null
+    if (hasCompletedDate){
+        completedDate = completed_date
+
+        if (completedDate !== null && (typeof completedDate !== 'string' || !dateRegex.test(completedDate))){
+            return res.status(400).json({error: "completed_date must be null or YYYY-MM-DD"})
+        }
+    }
+
+    const client = await pool.connect()
+
+    try {
+        const existingManga = await client.query(`
+            SELECT id FROM user_manga
+            WHERE user_id = $1 AND manga_id = $2
+            `, [userid, mangaId]
+        )
+
+        if (existingManga.rowCount !== 1){
+            return res.status(404).json({error: "mangaId not found in your library"})
+        }
+
+        const params = []
+        const values = []
+        let paramIndex = 1
+
+        if (hasStatus){
+            params.push(`status = $${paramIndex}`)
+            values.push(normalizedStatus)
+            paramIndex += 1
+        }
+
+        if (hasChaptersRead){
+            params.push(`chapters_read = $${paramIndex}`)
+            values.push(chaptersRead)
+            paramIndex += 1
+        }
+
+        if (hasStartedDate){
+            params.push(`started_date = $${paramIndex}`)
+            values.push(startedDate)
+            paramIndex += 1
+        }
+
+        if (hasCompletedDate){
+            params.push(`completed_date = $${paramIndex}`)
+            values.push(completedDate)
+            paramIndex += 1
+        }
+
+        params.push('updated_at = CURRENT_TIMESTAMP')
+
+        const response = await client.query(`
+            UPDATE user_manga
+            SET ${params.join(', ')}
+            WHERE user_id = $${paramIndex} AND manga_id = $${paramIndex + 1}
+            RETURNING id, user_id, manga_id, status, chapters_read, started_date, completed_date, created_at, updated_at
+            `, [...values, userid, mangaId]
+        )
+
+        return res.json(response.rows[0])
+    } catch (error){
+        logger.error('patchMyManga failed', {
+            mangaId,
+            userid,
+            error,
+        })
+
+        return res.status(500).json({error: "Internal server error"})
+    } finally {
+        await client.release()
+    }
+}
+
+
+async function patchMyReview(req, res){
+    const userid = req.user?.sub
+    const userMangaId = Number(req.params.userMangaId)
+    const logger = req.logger
+
+    if (!Number.isInteger(userMangaId) || userMangaId <= 0){
+        return res.status(400).json({error: "userMangaId must be a positive integer"})
+    }
+
+    const body = req.body ?? {}
+    const { rating, comment, reviewComment } = body
+
+    const hasRating = typeof rating !== 'undefined'
+    const hasComment = typeof comment !== 'undefined' || typeof reviewComment !== 'undefined'
+
+    if (!hasRating && !hasComment){
+        return res.status(400).json({error: "No rating fields provided to update"})
+    }
+
+    let ratingValue = null
+    if (hasRating){
+        ratingValue = rating
+
+        if (ratingValue !== null && (Number.isNaN(Number(ratingValue)) || Number(ratingValue) < 0 || Number(ratingValue) > 10)){
+            return res.status(400).json({error: "Rating must be null or valid integer between 0-10"})
+        }
+    }
+
+    let commentValue = null
+    if (hasComment){
+        commentValue = typeof comment !== 'undefined' ? comment : reviewComment // only accept one as value
+
+        if (commentValue !== null && typeof commentValue !== 'string'){
+            return res.status(400).json({error: "comment must be null or a string"})
+        }
+    }
+
+    const client = await pool.connect()
+
+    try {
+        const existingReview = await client.query(`
+            SELECT r.id
+            FROM ratings r
+            INNER JOIN user_manga um
+            ON um.id = r.user_manga_id
+            WHERE r.user_manga_id = $1 AND um.user_id = $2
+            `, [userMangaId, userid]
+        )
+
+        if (existingReview.rowCount !== 1){
+            return res.status(404).json({error: "Rating not found for this manga entry"})
+        }
+
+        const setClauses = []
+        const values = []
+        let paramIndex = 1
+
+        if (hasRating){
+            setClauses.push(`rating = $${paramIndex}`)
+            values.push(ratingValue)
+            paramIndex += 1
+        }
+
+        if (hasComment){
+            setClauses.push(`comment = $${paramIndex}`)
+            values.push(commentValue)
+            paramIndex += 1
+        }
+
+        const response = await client.query(`
+            UPDATE ratings
+            SET ${setClauses.join(', ')}
+            WHERE user_manga_id = $${paramIndex}
+            RETURNING id, user_manga_id, rating, comment
+            `, [...values, userMangaId]
+        )
+
+        return res.json(response.rows[0])
+    } catch (error){
+        logger.error('patchMyReview failed', {
+            userMangaId,
+            userid,
+            error,
+        })
+
+        return res.status(500).json({error: "Internal server error"})
+    } finally {
+        await client.release()
+    }
+}
+
+async function deleteMyManga(req, res){
+    const userid = req.user?.sub
+    const mangaId = Number(req.params.mangaId)
+    const logger = req.logger
+
+    if (!Number.isInteger(mangaId) || mangaId <= 0){
+        return res.status(400).json({error: "mangaId must be a positive integer"})
+    }
+
+    const client = await pool.connect()
+
+    try {
+        const userManga = await client.query(`
+            SELECT id FROM user_manga
+            WHERE user_id = $1 AND manga_id = $2
+            `, [userid, mangaId]
+        )
+
+        if (userManga.rowCount !== 1){
+            return res.status(404).json({error: "mangaId not found in your library"})
+        }
+
+        const response = await client.query(`
+            DELETE FROM user_manga
+            WHERE user_id = $1 AND manga_id = $2
+            RETURNING id, user_id, manga_id, status, chapters_read, started_date, completed_date
+            `, [userid, mangaId]
+        )
+
+        return res.status(200).json({
+            message: "Manga removed from your library",
+            deleted: response.rows[0]
+        })
+    } catch (error){
+        logger.error('deleteMyManga failed', {
+            mangaId,
+            userid,
+            error,
+        })
+
+        return res.status(500).json({error: "Internal server error"})
+    } finally {
+        await client.release()
+    }
+}
+
+async function deleteMyReview(req, res){
+    const userid = req.user?.sub
+    const userMangaId = Number(req.params.userMangaId)
+    const logger = req.logger
+
+    if (!Number.isInteger(userMangaId) || userMangaId <= 0){
+        return res.status(400).json({error: "userMangaId must be a positive integer"})
+    }
+
+    const client = await pool.connect()
+
+    try {
+        const review = await client.query(`
+            SELECT r.id
+            FROM ratings r
+            INNER JOIN user_manga um
+            ON um.id = r.user_manga_id
+            WHERE r.user_manga_id = $1 AND um.user_id = $2
+            `, [userMangaId, userid]
+        )
+
+        if (review.rowCount !== 1){
+            return res.status(404).json({error: "Rating not found for this manga entry"})
+        }
+
+        const response = await client.query(`
+            DELETE FROM ratings
+            WHERE user_manga_id = $1
+            RETURNING id, user_manga_id, rating, comment
+            `, [userMangaId]
+        )
+
+        return res.status(200).json({
+            message: "Rating removed",
+            deleted: response.rows[0]
+        })
+    } catch (error){
+        logger.error('deleteMyReview failed', {
+            userMangaId,
+            userid,
+            error,
+        })
+
+        return res.status(500).json({error: "Internal server error"})
+    } finally {
+        await client.release()
+    }
+}
 
 module.exports = {
     getUser,
     getMyManga,
     postMyManga,
-    postMyReview
+    postMyReview,
+    patchMyManga,
+    patchMyReview,
+    deleteMyManga,
+    deleteMyReview
 }

@@ -2,7 +2,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const PORT = process.env.PORT || 3000;
 
-const {logRequest} = require('./middleware/httplog.js');
+const {logRequest} = require('./middlewapwdre/httplog.js');
 const mangaRouter = require('./routes/manga.js')
 const authRouter = require('./routes/auth.js')
 const userRouter = require('./routes/user.js')
