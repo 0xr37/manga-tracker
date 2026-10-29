@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -15,7 +15,18 @@
         <nav class="main-nav">
             <a href="index.html" class="nav-brand">Manga Tracker</a>
 
-            <div class="nav-links">
+                        <button
+                class="nav-toggle"
+                type="button"
+                aria-label="Toggle navigation menu"
+                aria-expanded="false"
+                aria-controls="main-nav-links"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <div class="nav-links" id="main-nav-links">
                 <a href="index.html">Discover</a>
                 <a href="my-manga.html">My Manga</a>
                 <a href="login.html" class="active" aria-current="page">Login</a>
