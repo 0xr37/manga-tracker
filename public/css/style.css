@@ -70,6 +70,63 @@ nav a:hover {
     color: var(--primary);
 }
 
+/* Responsive burger menu */
+
+.main-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.main-nav .nav-brand {
+    margin-bottom: 0;
+}
+
+.nav-toggle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.nav-toggle span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background-color: var(--text);
+    border-radius: 2px;
+}
+
+.main-nav .nav-links {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    padding-top: 1rem;
+}
+
+.main-nav .nav-links.is-open {
+    display: flex;
+}
+
+@media (min-width: 900px) {
+    .nav-toggle {
+        display: none;
+    }
+
+    .main-nav .nav-links {
+        display: flex;
+        flex-direction: row;
+        width: auto;
+        padding-top: 0;
+    }
+}
+
 /* Hero */
 
 .hero {

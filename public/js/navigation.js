@@ -47,3 +47,23 @@ async function updateNavigation() {
 }
 
 updateNavigation();
+
+// Mobile navigation toggle
+const navToggle = document.querySelector(".nav-toggle");
+const navLinks = document.querySelector(".nav-links");
+
+if (navToggle && navLinks) {
+    navToggle.addEventListener("click", () => {
+        const isOpen = navLinks.classList.toggle("is-open");
+
+        navToggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    // Close the menu when a navigation link is clicked
+    navLinks.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => {
+            navLinks.classList.remove("is-open");
+            navToggle.setAttribute("aria-expanded", "false");
+        });
+    });
+}
