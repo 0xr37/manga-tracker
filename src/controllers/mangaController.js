@@ -6,7 +6,8 @@ const {
     omitParams,
     fetchMangaByMalID,
     findMangaByID,
-    getMangaByID
+    getMangaByID,
+    searchMangaTenrai
 } = require('../services/mangaHelpers');
 
 function reportError(funcName, error) {
@@ -245,9 +246,72 @@ async function getGenres(req, res) {
     }
 }
 
+// Search the external manga catalogue by title
+async function searchManga(req, res) {
+    const query = req.query.q;
+
+    // Validate the search query
+    if (
+        typeof query !== 'string' ||
+        query.trim().length < 2 ||
+        query.trim().length > 100
+    ) {
+        return res.status(400).json({
+            error: 'Search query must contain between 2 and 100 characters'
+        });
+    }
+
+    let client;
+
+    try {
+        // Fetch matching manga before opening a database transaction
+        const results = await searchMangaTenrai(query.trim());
+
+        // Return an empty array if no manga matches the search
+        if (results.length === 0) {
+            return res.json([]);
+        }
+
+        client = await pool.connect();
+        await client.query('BEGIN');
+
+        // Store new manga and retrieve their internal database IDs
+        const savedManga = await insertMissingManga(
+            client,
+            results
+        );
+
+        // Format results for the frontend
+        const mangaData = omitParams(savedManga);
+
+        await client.query('COMMIT');
+
+        return res.json(mangaData);
+
+    } catch (error) {
+        if (client) {
+            await client.query('ROLLBACK').catch(rollbackError => {
+                reportError('searchManga rollback', rollbackError);
+            });
+        }
+
+        reportError('searchManga', error);
+
+        return res.status(500).json({
+            error: 'Failed to search manga. Please try again later.'
+        });
+
+    } finally {
+        if (client) {
+            client.release();
+        }
+    }
+}
+
 module.exports = {
     getPopular,
     getManga,
     getMangas,
-    getGenres
+    getGenres,
+    searchManga
 };

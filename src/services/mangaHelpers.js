@@ -34,8 +34,8 @@ async function insertMissingManga(client, mangaData){
     const malIds = mangaData.map(manga => manga.mal_id).filter(id => id !== null);
     const returnData = [];
 
-    if (malIds.length === 0 ){
-        return;
+    if (malIds.length === 0) {
+    return [];
     }
 
     const existingMangas = await client.query(`
@@ -80,6 +80,7 @@ async function insertMissingManga(client, mangaData){
         )
 
         const mangaResultID = mangaResult.rows[0].id;
+        existingIds.set(manga.mal_id, mangaResultID);
 
         // and insert manga into manga_reference
         await client.query(`
@@ -185,6 +186,22 @@ function findMissingMalIds(apiOutput, normalizedData) {
   return missingMalIds;
 }
 
+// Search the external Tenrai API by manga title
+async function searchMangaTenrai(query) {
+    const params = new URLSearchParams({
+        q: query,
+        limit: '25'
+    });
+
+    const result = await tenrai_fetch('manga', params);
+
+    if (!result.data) {
+        return [];
+    }
+
+    return tenrai_dataNorm(result);
+}
+
 module.exports = {
     upsertGenre,
     insertMangaGenres,
@@ -193,5 +210,6 @@ module.exports = {
     omitParams,
     fetchMangaByMalID,
     findMangaByID,
-    getMangaByID
+    getMangaByID,
+    searchMangaTenrai
 };
