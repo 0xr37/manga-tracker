@@ -50,6 +50,7 @@
                     id="manga-search"
                     placeholder="Search manga..."
                     aria-label="Search manga"
+                    maxlength="100"
                 >
 
                 <button type="submit">Search</button>
@@ -69,6 +70,14 @@
                     <option value="">All Types</option>
                 </select>
 
+                <select id="sort-filter" aria-label="Sort manga">
+                    <option value="default">Default Order</option>
+                    <option value="title-asc">Title: A-Z</option>
+                    <option value="title-desc">Title: Z-A</option>
+                    <option value="chapters-desc">Most Chapters</option>
+                    <option value="chapters-asc">Fewest Chapters</option>
+                </select>
+
                 <button type="button" id="clear-filters">
                     Clear Filters
                 </button>
@@ -78,7 +87,14 @@
 
         <section class="popular-section">
             <div class="section-header">
-                <h2>Popular Manga</h2>
+                <h2 id="results-heading">Popular Manga</h2>
+
+                <p
+                    id="results-count"
+                    class="results-count"
+                    role="status"
+                    aria-live="polite"
+                ></p>
             </div>
 
             <div class="manga-grid" id="manga-grid">

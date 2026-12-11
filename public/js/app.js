@@ -6,6 +6,7 @@ let searchTimer;
 let requestVersion = 0;
 let activeController = null;
 let isLoading = false;
+let hasValidResults = false;
 
 const mangaGrid = document.getElementById("manga-grid");
 const searchForm = document.querySelector(".search-form");
@@ -14,6 +15,9 @@ const genreFilter = document.getElementById("genre-filter");
 const statusFilter = document.getElementById("status-filter");
 const typeFilter = document.getElementById("type-filter");
 const clearFiltersButton = document.getElementById("clear-filters");
+const sortFilter = document.getElementById("sort-filter");
+const resultsHeading = document.getElementById("results-heading");
+const resultsCount = document.getElementById("results-count");
 
 function getGenreName(id) {
     return genreNamesById.get(Number(id)) || `Genre ${id}`;
@@ -21,9 +25,25 @@ function getGenreName(id) {
 
 // Display loading, empty results or error messages
 function showMessage(message) {
-    mangaGrid.textContent = message;
-}
+    hasValidResults = false;
+    mangaGrid.innerHTML = "";
 
+    const messageElement = document.createElement("div");
+
+    messageElement.classList.add("grid-message");
+    messageElement.setAttribute("role", "status");
+    messageElement.textContent = message;
+
+    mangaGrid.appendChild(messageElement);
+
+    resultsCount.textContent = "";
+
+    const query = searchInput.value.trim();
+
+    resultsHeading.textContent = query
+        ? `Search results for "${query}"`
+        : "Popular Manga";
+}
 // Create an individual manga card
 function createMangaCard(manga) {
     const card = document.createElement("article");
@@ -101,8 +121,9 @@ function displayManga(manga) {
     mangaGrid.innerHTML = "";
 
     if (manga.length === 0) {
-        showMessage("No manga found.");
-        return;
+    showMessage("No manga found.");
+    hasValidResults = true;
+    return;
     }
 
     manga.forEach(createMangaCard);
@@ -110,6 +131,7 @@ function displayManga(manga) {
 
 // Populate filters using the currently available results
 function populateFilters() {
+    hasValidResults = true;
     const previousGenre = genreFilter.value;
     const previousStatus = statusFilter.value;
     const previousType = typeFilter.value;
@@ -181,14 +203,56 @@ function populateFilters() {
 }
 
 // Apply filters to the current results
+// Sort manga using the selected sorting option
+function sortManga(manga) {
+    const sortOption = sortFilter.value;
+    const sorted = [...manga];
+
+    switch (sortOption) {
+        case "title-asc":
+            return sorted.sort((a, b) =>
+                a.title.localeCompare(b.title)
+            );
+
+        case "title-desc":
+            return sorted.sort((a, b) =>
+                b.title.localeCompare(a.title)
+            );
+
+        case "chapters-desc":
+        case "chapters-asc":
+            return sorted.sort((a, b) => {
+                // Always place unknown chapter counts last
+                if (
+                    a.total_chapters == null &&
+                    b.total_chapters == null
+                ) {
+                    return 0;
+                }
+
+                if (a.total_chapters == null) return 1;
+                if (b.total_chapters == null) return -1;
+
+                return sortOption === "chapters-desc"
+                    ? b.total_chapters - a.total_chapters
+                    : a.total_chapters - b.total_chapters;
+            });
+
+        default:
+            return sorted;
+    }
+}
+
+// Apply filters and sorting to the current results
 function filterManga() {
-    if (isLoading) {
+    if (isLoading || !hasValidResults) {
         return;
     }
 
     const selectedGenre = genreFilter.value;
     const selectedStatus = statusFilter.value;
     const selectedType = typeFilter.value;
+    const query = searchInput.value.trim();
 
     const results = mangaList.filter(function(manga) {
         const matchesGenre =
@@ -210,7 +274,18 @@ function filterManga() {
             matchesType;
     });
 
-    displayManga(results);
+    const sortedResults = sortManga(results);
+
+    // Update the heading based on the current search
+    resultsHeading.textContent = query
+        ? `Search results for "${query}"`
+        : "Popular Manga";
+
+    displayManga(sortedResults);
+
+    // Display the number of matching results
+    resultsCount.textContent =
+        `Showing ${sortedResults.length} of ${mangaList.length} results`;
 }
 
 // Cancel pending searches and invalidate older responses
@@ -373,12 +448,12 @@ function scheduleSearch() {
 
 // Reset the search and all selected filters
 function clearFilters() {
-    searchInput.value = "";
     genreFilter.value = "";
     statusFilter.value = "";
     typeFilter.value = "";
+    sortFilter.value = "default";
 
-    restorePopularManga();
+    filterManga();
 }
 
 // Load popular manga when the Discover page opens
@@ -435,6 +510,7 @@ searchInput.addEventListener("input", scheduleSearch);
 genreFilter.addEventListener("change", filterManga);
 statusFilter.addEventListener("change", filterManga);
 typeFilter.addEventListener("change", filterManga);
+sortFilter.addEventListener("change", filterManga);
 
 clearFiltersButton.addEventListener("click", clearFilters);
 
