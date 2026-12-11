@@ -38,6 +38,13 @@ async function insertMissingManga(client, mangaData){
     return [];
     }
 
+    // Prevent concurrent manga imports from inserting duplicate records.
+    // PostgreSQL automatically releases this lock when the transaction ends.
+    await client.query(
+        'SELECT pg_advisory_xact_lock($1)',
+        [202601]
+    );
+
     const existingMangas = await client.query(`
         SELECT id, mal_id FROM manga_reference
         WHERE mal_id = ANY($1::int[])
@@ -154,13 +161,20 @@ async function fetchMangaByMalID(id, client){
  * @param {string} key
  * @returns
  */
-async function findMangaByID(client, id, key = 'id'){
-   return await client.query(`
+async function findMangaByID(client, id, key = 'id') {
+    // Only allow recognised database column names
+    const allowedKeys = ['id', 'mal_id'];
+
+    if (!allowedKeys.includes(key)) {
+        throw new Error('Invalid manga lookup column');
+    }
+
+    return await client.query(`
         SELECT id, mal_id
         FROM manga_reference
         WHERE ${key} = $1
         `, [id]
-    )
+    );
 }
 
 // gets manga info by its id
