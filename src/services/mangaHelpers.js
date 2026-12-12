@@ -56,6 +56,32 @@ async function insertMissingManga(client, mangaData){
         if (existingIds.has(manga.mal_id)){
             const id = existingIds.get(manga.mal_id)
 
+            // update any records with new data
+            await client.query(`
+                UPDATE manga
+                SET
+                    title = COALESCE($2, title),
+                    total_chapters = COALESCE($3, total_chapters),
+                    description = COALESCE($4, description),
+                    type = COALESCE($5, type),
+                    cover_image_url = COALESCE($6, cover_image_url),
+                    status = COALESCE($7, status),
+                    started_date = COALESCE($8, started_date),
+                    end_date = COALESCE($9, end_date)
+                WHERE id = $1
+                `, [
+                    id,
+                    manga.title,
+                    manga.total_chapters,
+                    manga.description,
+                    manga.type,
+                    manga.cover_image_url,
+                    manga.status,
+                    manga.started_date,
+                    manga.end_date
+                ]
+            )
+
             const {mal_id, ...newMangaData} = manga;
 
             // use local id instead of mal_id
@@ -67,8 +93,8 @@ async function insertMissingManga(client, mangaData){
         }
 
         const mangaResult = await client.query(`
-            INSERT INTO manga (title, total_chapters, description, type, cover_image_url, status, source)
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            INSERT INTO manga (title, total_chapters, description, type, cover_image_url, status, started_date, end_date, source)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             RETURNING id
             `, [manga.title, 
                 manga.total_chapters, 
@@ -76,6 +102,8 @@ async function insertMissingManga(client, mangaData){
                 manga.type, 
                 manga.cover_image_url, 
                 manga.status,
+                manga.started_date,
+                manga.end_date,
                 manga.source]
         )
 
@@ -135,7 +163,7 @@ async function getTop50MangaTenrai(){
 function omitParams(obj){
     return obj.map(({source, genres, ...rest}) => ({
         ...rest,
-        genres: genres.map(genre => genre.id)
+        genres: (genres || []).map(genre => genre.name)
     }))
 }
 
@@ -165,9 +193,24 @@ async function findMangaByID(client, id, key = 'id'){
 // gets manga info by its id
 async function getMangaByID(client, id){
     return await client.query(`
-        SELECT id, title, total_chapters, description, type, cover_image_url, status
+        SELECT
+            m.id,
+            m.title,
+            m.total_chapters,
+            m.description,
+            m.type,
+            m.cover_image_url,
+            m.status,
+            m.started_date,
+            m.end_date,
+            COALESCE((
+                SELECT ARRAY_AGG(g.name ORDER BY g.name)
+                FROM manga_genres mg
+                JOIN genres g ON g.id = mg.genre_id
+                WHERE mg.manga_id = m.id
+            ), '{}'::varchar[]) AS genres
         FROM manga
-        WHERE id = $1
+        WHERE m.id = $1
         `, [id]
     )
 }

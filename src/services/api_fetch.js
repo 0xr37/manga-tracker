@@ -53,10 +53,11 @@ exports.tenrai_fetch = async (endpoint, params = null) => {
 exports.tenrai_dataNorm = (rawMangaData) => {
 
     const statusMap = {
-        Finished: "Finished",
-        Publishing: "Releasing",
-        "Not yet aired": "Not Yet Released",
-        "On Hiatus": "Hiatus"
+        Finished: 'finished',
+        Publishing: 'releasing',
+        'Not yet aired': 'not_yet_released',
+        'On Hiatus': 'hiatus',
+        'Not yet published': 'not_yet_released'
     }
 
     const allowedTypes = new Set([
@@ -70,15 +71,30 @@ exports.tenrai_dataNorm = (rawMangaData) => {
     // tenrai api returns data as a json object when theres only one result
     const mangaList = Array.isArray(rawMangaData.data) ? rawMangaData.data : [rawMangaData.data]
 
+    const parseDate = (inputDate) => {
+        if (!inputDate) return null
+        const dateObj = new Date(inputDate)
+        if (Number.isNaN(dateObj.getTime())) return null
+
+        return dateObj.toISOString().split('T')[0]
+    }
+
+    const mapType = (inputType) => {
+        if (!inputType) return 'manga'
+        return inputType.toLowerCase().replace(' ', '')
+    }
+
     return mangaList.filter((manga) => allowedTypes.has(manga.type)).map(manga => ({
         mal_id: manga.mal_id,
         title: manga.title_english ?? manga.title,
         total_chapters: manga.chapters,
         description: manga.synopsis,
-        type: manga.type,
+        type: mapType(manga.type),
         cover_image_url: manga.images.jpg.image_url,
-        status: statusMap[manga.status] || "Finished",
-        source: "TENRAI",
+        status: statusMap[manga.status] || 'finished',
+        started_date: parseDate(manga?.published?.from),
+        end_date: parseDate(manga?.published?.to),
+        source: 'tenrai',
         genres: (manga.genres || [])
             .filter((genre) => Number.isInteger(genre.mal_id) && genre.name)
             .map((genre) => ({
