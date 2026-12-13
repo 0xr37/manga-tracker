@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -82,6 +82,29 @@
 
             </div>
 
+        </section>
+
+        <section class="profile-card social-card" aria-labelledby="social-heading">
+            <h2 id="social-heading">Connections</h2>
+            <div class="profile-stats social-stats">
+                <div class="profile-stat"><span>Followers</span><strong id="followers-count">—</strong></div>
+                <div class="profile-stat"><span>Following</span><strong id="following-count">—</strong></div>
+            </div>
+            <div class="social-lists">
+                <div><h3>Followers</h3><ul id="followers-list"></ul></div>
+                <div><h3>Following</h3><ul id="following-list"></ul></div>
+            </div>
+            <form id="social-search" class="social-search">
+                <label for="social-username">Find a user by username</label>
+                <input id="social-username" required placeholder="Username" autocomplete="off">
+                <button class="auth-submit" type="submit">Find user</button>
+            </form>
+            <p id="social-message" role="status" aria-live="polite"></p>
+            <div id="social-result" hidden>
+                <h3 id="social-result-name"></h3>
+                <p id="social-result-counts"></p>
+                <button id="social-follow" class="auth-submit" type="button"></button>
+            </div>
         </section>
 
         <section class="profile-settings">
