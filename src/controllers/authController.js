@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
+const { validateUsername, validatePassword } = require('../validation');
 
 const {
     createRefreshToken,
@@ -13,16 +14,27 @@ const {
 
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 
+function cookieOptions(maxAge, path) {
+    return {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path,
+        maxAge,
+    };
+}
+
 function setAuthCookies(res, accessToken, refreshToken){
-    res.cookie('accessToken', accessToken, { httpOnly: true });
-    res.cookie('refreshToken', refreshToken, { httpOnly: true });
+    // Use JWT cookie paths correctly: refresh only on auth routes, access on the whole API.
+    res.cookie('accessToken', accessToken, cookieOptions(15 * 60 * 1000, '/'));
+    res.cookie('refreshToken', refreshToken, cookieOptions(7 * 24 * 60 * 60 * 1000, '/auth'));
 }
 
 async function authRegister(req, res) {
-    const {username, password, state} = req.body;
+    const {username, password, state = 'PUBLIC'} = req.body;
 
-    if (!username || !password) {
-        return res.status(400).json({error: 'No username or password provided'});
+    if (!validateUsername(username) || !validatePassword(password)) {
+        return res.status(400).json({error: 'Username must be 3-30 letters, numbers or underscores; password must be 8-72 bytes'});
     }
 
     if (typeof username !== 'string') {
@@ -36,32 +48,35 @@ async function authRegister(req, res) {
     const client = await pool.connect();
 
     try {
-        const existingUser = await client.query(`
-            SELECT id
-            FROM users
-            WHERE username = $1
-        `, [username.toLowerCase()]);
-
-        if (existingUser.rowCount > 0) {
-            return res.status(409).json({error: 'Username already exists'});
-        }
+        await client.query('BEGIN');
 
         const passwordHash = await bcrypt.hash(password, 10);
+
         const userResult = await client.query(`
             INSERT INTO users (username, password_hash, state)
             VALUES ($1, $2, $3)
+            ON CONFLICT(username) DO NOTHING
             RETURNING id, username
         `, [username.toLowerCase(), passwordHash, state]);
 
+        if (userResult.rowCount === 0) {
+            await client.query('ROLLBACK');
+            return res.status(409).json({error: 'Username already exists'});
+        }
+        
         const user = userResult.rows[0];
         const accessToken = createAccessToken(user);
         const refreshToken = createRefreshToken(user);
 
-        await insertRefreshToken(user.id, refreshToken);
+        await insertRefreshToken(user.id, refreshToken, client);
+        
+        await client.query('COMMIT')
+
         setAuthCookies(res, accessToken, refreshToken);
 
         return res.status(201).json({message: 'User registered successfully'});
     } catch (error) {
+        await client.query('ROLLBACK')
         return res.status(500).json({error: 'Registration failed'});
     } finally {
         client.release();
@@ -71,12 +86,9 @@ async function authRegister(req, res) {
 async function authLogin(req, res) {
     const {username, password} = req.body;
 
-    if (!username || !password){
-        return res.status(400).json({error: 'No username or password provided'});
-    }
-
-    if (typeof username !== 'string'){
-        return res.status(400).json({error: 'Username must be a string'});
+    if (!validateUsername(username) || !validatePassword(password)){
+        // Keep login validation simple and avoid looking up malformed usernames.
+        return res.status(400).json({error: 'Invalid username or password format'});
     }
 
     const client = await pool.connect();
@@ -134,7 +146,8 @@ async function authRefresh(req, res) {
         }
 
         const accessToken = createAccessToken({id: decodedUser.sub, username: decodedUser.username});
-        res.cookie('accessToken', accessToken, { httpOnly: true });
+        // Renew the access cookie with the same security and path settings as login/register.
+        res.cookie('accessToken', accessToken, cookieOptions(15 * 60 * 1000, '/'));
 
         return res.status(200).json({message: 'Access token refreshed'});
     } catch (error) {
@@ -154,8 +167,8 @@ async function authLogout(req, res) {
         }
     }
 
-    res.clearCookie('accessToken');
-    res.clearCookie('refreshToken');
+    res.clearCookie('accessToken', { path: '/' });
+    res.clearCookie('refreshToken', { path: '/auth' });
 
     return res.status(200).json({message: 'Logged out'});
 }

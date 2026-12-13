@@ -1,7 +1,7 @@
 {
   "name": "manga-tracker",
   "version": "1.0.0",
-  "description": "TV-Show tracker",
+  "description": "Manga tracker REST API",
   "homepage": "https://github.com/0xr37/manga-tracker#readme",
   "bugs": {
     "url": "https://github.com/0xr37/manga-tracker/issues"

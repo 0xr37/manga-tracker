@@ -44,7 +44,7 @@ CREATE TABLE user_manga (
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL,
     manga_id INT NOT NULL,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('reading', 'completed', 'paused', 'planning')),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('READING', 'COMPLETED', 'PAUSED', 'PLANNING')),
     chapters_read INT NOT NULL DEFAULT 0 CHECK (chapters_read >= 0),
     started_date DATE,
     completed_date DATE,
@@ -92,32 +92,11 @@ CREATE TABLE follows (
 
 CREATE INDEX idx_follows_following ON follows (following_id);
 
-CREATE TABLE activity_history (
-    id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL,
-    manga_id INT NOT NULL,
-    action_type VARCHAR(30) NOT NULL
-        CHECK (action_type IN (
-            'added_manga',
-            'status_changed',
-            'chapters_updated',
-            'rated',
-            'comment_added'
-        )),
-    old_value VARCHAR(255),
-    new_value VARCHAR(255),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (manga_id) REFERENCES manga(id) ON DELETE CASCADE
-);
-
-CREATE INDEX idx_user_created ON activity_history (user_id, created_at);
-CREATE INDEX idx_manga_created ON activity_history (manga_id, created_at);
-
 CREATE TABLE refreshTokens(
     id SERIAL PRIMARY KEY,
     user_id INT NOT NULL,
     token_hash TEXT NOT NULL UNIQUE,
     expires_at TIMESTAMP,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

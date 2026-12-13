@@ -1,4 +1,3 @@
-
 const { Pool } = require('pg');
 const pool = require('../db')
 const logger = require('../logger');
@@ -23,16 +22,17 @@ async function findUserManga(client, queryID, userID){
         const response = await client.query(`
             SELECT um.id, um.user_id, um.manga_id, um.status, um.chapters_read, 
             um.started_date, um.completed_date, um.created_at,
-            r.id, r.rating, r.comment
+            r.id AS rating_id, r.rating, r.comment
             FROM user_manga um
             LEFT JOIN ratings r
             ON um.id = r.user_manga_id
-            WHERE um.id = $1`, [queryID]
+            WHERE um.user_id = $1
+            ORDER BY um.created_at DESC`, [userID]
         )
 
         if (!(response.rowCount >= 1)){
             childLogger.debug("getUserManga response.Rowcount = 0")
-            return null;
+            return [];
         }
 
         const userMangaRows = response.rows
@@ -44,7 +44,7 @@ async function findUserManga(client, queryID, userID){
             error: error.message,
             stack: error.stack,
         })
-
+        throw error;
     }
 }
 

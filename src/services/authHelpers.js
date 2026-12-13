@@ -1,11 +1,12 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const { randomUUID } = require('crypto');
 require('dotenv').config();
 
 const pool = require('../db');
 
-const ACCESS_TOKEN_TTL = process.env.ACCESS_TOKEN_TTL;
-const REFRESH_TOKEN_TTL = process.env.REFRESH_TOKEN_TTL;
+const ACCESS_TOKEN_TTL = process.env.ACCESS_TOKEN_TTL || '15m';
+const REFRESH_TOKEN_TTL = process.env.REFRESH_TOKEN_TTL || '7d';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET;
 const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 
@@ -14,7 +15,9 @@ function createRefreshToken(user){
         {
             sub: Number(user.id),
             username: user.username,
-            type: 'refresh'
+            type: 'refresh',
+            // Give each refresh token a unique ID for safer token management
+            jti: randomUUID(),
         },
         JWT_REFRESH_SECRET,
         {
@@ -37,17 +40,19 @@ function createAccessToken(user){
     )
 }
 
-async function insertRefreshToken(userId, token){
-    const client = await pool.connect();
+async function insertRefreshToken(userId, token, client = null){
+    // Reuse the registration transaction client; otherwise manage and release our own client
+    const dbClient = client || await pool.connect();
+    const ownsClient = !client;
     const tokenHash = await bcrypt.hash(token, 10);
 
     try {
-        await client.query(`
+        await dbClient.query(`
             INSERT INTO refreshTokens (user_id, token_hash, expires_at)
             VALUES ($1, $2, NOW() + INTERVAL '7 days')
         `, [userId, tokenHash]);
     } finally {
-        client.release();
+        if (ownsClient) dbClient.release();
     }
 }
 

@@ -1,36 +1,34 @@
 const express = require('express');
 
-const {verifyAccessToken} = require('../middleware/authentication')
-const {getUser, getMyManga, postMyManga, postMyReview} = require('../controllers/userController')
-const logger = require('../logger');
-const { verify } = require('jsonwebtoken');
+const { verifyAccessToken } = require('../middleware/authentication');
+const {
+    getUser, getMyManga, postMyManga, postMyReview,
+    patchMyManga, patchMyReview, deleteMyManga, deleteMyReview,
+    getProfile, followUser, unfollowUser, getFollowers, getFollowing
+} = require('../controllers/userController');
 
-const router = express.Router()
+const router = express.Router();
 
-// for testing
-router.use((req, res, next) => {
-    req.user = {
-        sub: 1,
-        username: 'testuser'
-    }
-
-    next()
-})
+// All /me routes require a valid access cookie instead of the old test-user stub.
+router.use(verifyAccessToken);
 
 router.use((req, res, next) => {
-    req.logger = req.logger.child({
-        userid: req.user?.sub,
-        username: req.user?.username,
-    })
+    req.logger = req.logger.child({ userid: req.user?.sub, username: req.user?.username });
+    next();
+});
 
-    next()
-})
-
-//router.use(verifyAccessToken)
-
-router.get('/', getUser)
-router.get('/myManga', getMyManga)
-router.post('/myManga/:mangaId', postMyManga)
-router.post('/myManga/:userMangaId/rating', postMyReview)
+router.get('/', getUser);
+router.get('/profile/:username', getProfile);
+router.get('/followers', getFollowers);
+router.get('/following', getFollowing);
+router.post('/follow/:username', followUser);
+router.delete('/follow/:username', unfollowUser);
+router.get('/myManga', getMyManga);
+router.post('/myManga/:mangaId', postMyManga);
+router.patch('/myManga/:mangaId', patchMyManga);
+router.delete('/myManga/:mangaId', deleteMyManga);
+router.post('/myManga/:userMangaId/rating', postMyReview);
+router.patch('/myManga/:userMangaId/rating', patchMyReview);
+router.delete('/myManga/:userMangaId/rating', deleteMyReview);
 
 module.exports = router;

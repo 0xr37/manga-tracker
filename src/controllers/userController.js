@@ -56,9 +56,15 @@ async function getMyManga(req, res){
     const userid = req.user?.sub ?? null
     const client = await pool.connect()
 
-    const userMangaRows = findUserManga(client, userid, userid)
-
-    return res.json(userMangaRows);
+    try {
+        const userMangaRows = await findUserManga(client, userid, userid)
+        return res.json(userMangaRows);
+    } catch (error) {
+        req.logger.error('getMyManga failed', { userid, error });
+        return res.status(500).json({error: 'Internal server error'});
+    } finally {
+        client.release();
+    }
 }
 
 async function postMyManga(req, res){
@@ -156,9 +162,8 @@ async function postMyReview(req, res){
         return res.status(400).json({error: "user_manga_id must be a positiv integer"})
     }
 
-    // 
-    if (isRating !== null && (isNaN(isRating) || isRating < 0 || isRating > 10)){
-        return res.status(400).json({error: "Rating must be null or valid integer between 0-10"})
+    if (isRating !== null && (!Number.isInteger(isRating) || isRating < 0 || isRating > 10)){
+        return res.status(400).json({error: "Rating must be null or an integer between 0-10"})
     }  
 
     const client = await pool.connect()
@@ -194,7 +199,7 @@ async function postMyReview(req, res){
             INSERT INTO ratings (user_manga_id, rating, comment)
             VALUES ($1, $2, $3)
             RETURNING id, user_manga_id, rating, comment
-            `, [user_manga_id, rating, comment]
+            `, [user_manga_id, isRating, comment]
         )
 
         return res.status(201).json(response.rows[0])
@@ -360,9 +365,9 @@ async function patchMyReview(req, res){
 
     let ratingValue = null
     if (hasRating){
-        ratingValue = rating
+        ratingValue = rating === null ? null : Number(rating)
 
-        if (ratingValue !== null && (Number.isNaN(Number(ratingValue)) || Number(ratingValue) < 0 || Number(ratingValue) > 10)){
+        if (ratingValue !== null && (!Number.isInteger(ratingValue) || ratingValue < 0 || ratingValue > 10)){
             return res.status(400).json({error: "Rating must be null or valid integer between 0-10"})
         }
     }
@@ -525,6 +530,111 @@ async function deleteMyReview(req, res){
     }
 }
 
+async function getProfile(req, res){
+    const username = String(req.params.username || '').toLowerCase();
+    const viewerId = Number(req.user?.sub);
+
+    try {
+        const userResult = await pool.query(`
+            SELECT id, username, pfp_url, state, created_at
+            FROM users WHERE username = $1
+        `, [username]);
+
+        if (userResult.rowCount !== 1) return res.status(404).json({error: 'User not found'});
+        const profile = userResult.rows[0];
+
+        if (profile.state === 'PRIVATE' && profile.id !== viewerId) {
+            const followResult = await pool.query(`
+                SELECT 1 FROM follows
+                WHERE follower_id = $1 AND following_id = $2
+            `, [viewerId, profile.id]);
+            if (followResult.rowCount !== 1) return res.status(403).json({error: 'Private profile'});
+        }
+
+        const counts = await pool.query(`
+            SELECT
+                (SELECT COUNT(*) FROM follows WHERE following_id = $1)::int AS followers,
+                (SELECT COUNT(*) FROM follows WHERE follower_id = $1)::int AS following
+        `, [profile.id]);
+        return res.json({...profile, ...counts.rows[0]});
+    } catch (error) {
+        req.logger.error('getProfile failed', {username, error});
+        return res.status(500).json({error: 'Internal server error'});
+    }
+}
+
+async function followUser(req, res){
+    const followerId = Number(req.user?.sub);
+    const username = String(req.params.username || '').toLowerCase();
+
+    try {
+        const target = await pool.query('SELECT id FROM users WHERE username = $1', [username]);
+        if (target.rowCount !== 1) return res.status(404).json({error: 'User not found'});
+        const followingId = target.rows[0].id;
+        if (followingId === followerId) return res.status(400).json({error: 'You cannot follow yourself'});
+
+        await pool.query(`
+            INSERT INTO follows (follower_id, following_id)
+            VALUES ($1, $2)
+            ON CONFLICT (follower_id, following_id) DO NOTHING
+        `, [followerId, followingId]);
+        return res.status(201).json({message: 'User followed'});
+    } catch (error) {
+        req.logger.error('followUser failed', {username, error});
+        return res.status(500).json({error: 'Internal server error'});
+    }
+}
+
+async function unfollowUser(req, res){
+    const followerId = Number(req.user?.sub);
+    const username = String(req.params.username || '').toLowerCase();
+
+    try {
+        const target = await pool.query('SELECT id FROM users WHERE username = $1', [username]);
+        if (target.rowCount !== 1) return res.status(404).json({error: 'User not found'});
+
+        const result = await pool.query(`
+            DELETE FROM follows
+            WHERE follower_id = $1 AND following_id = $2
+        `, [followerId, target.rows[0].id]);
+        if (result.rowCount === 0) return res.status(404).json({error: 'You are not following this user'});
+        return res.json({message: 'User unfollowed'});
+    } catch (error) {
+        req.logger.error('unfollowUser failed', {username, error});
+        return res.status(500).json({error: 'Internal server error'});
+    }
+}
+
+async function getFollowers(req, res){
+    const userid = Number(req.user?.sub);
+    try {
+        const result = await pool.query(`
+            SELECT u.id, u.username, u.pfp_url
+            FROM follows f JOIN users u ON u.id = f.follower_id
+            WHERE f.following_id = $1 ORDER BY u.username
+        `, [userid]);
+        return res.json(result.rows);
+    } catch (error) {
+        req.logger.error('getFollowers failed', {userid, error});
+        return res.status(500).json({error: 'Internal server error'});
+    }
+}
+
+async function getFollowing(req, res){
+    const userid = Number(req.user?.sub);
+    try {
+        const result = await pool.query(`
+            SELECT u.id, u.username, u.pfp_url
+            FROM follows f JOIN users u ON u.id = f.following_id
+            WHERE f.follower_id = $1 ORDER BY u.username
+        `, [userid]);
+        return res.json(result.rows);
+    } catch (error) {
+        req.logger.error('getFollowing failed', {userid, error});
+        return res.status(500).json({error: 'Internal server error'});
+    }
+}
+
 module.exports = {
     getUser,
     getMyManga,
@@ -533,5 +643,10 @@ module.exports = {
     patchMyManga,
     patchMyReview,
     deleteMyManga,
-    deleteMyReview
+    deleteMyReview,
+    getProfile,
+    followUser,
+    unfollowUser,
+    getFollowers,
+    getFollowing
 }
