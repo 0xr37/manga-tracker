@@ -354,11 +354,328 @@ async function deleteMyManga(req, res) {
     }
 }
 
+async function getProfile(req, res) {
+    const username = String(req.params.username || '').toLowerCase();
+    const viewerId = Number(req.user?.sub);
+
+    try {
+        const userResult = await pool.query(`
+            SELECT id, username, pfp_url, state, created_at
+            FROM users
+            WHERE username = $1
+        `, [username]);
+
+        if (userResult.rowCount !== 1) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const profile = userResult.rows[0];
+
+        // Private profiles are accessible only to their owner.
+        if (profile.state === 'PRIVATE' && Number(profile.id) !== viewerId) {
+            return res.status(403).json({ error: 'Private profile' });
+        }
+
+        const counts = await pool.query(`
+            SELECT
+                (SELECT COUNT(*) FROM follows
+                 WHERE following_id = $1)::int AS followers,
+                (SELECT COUNT(*) FROM follows
+                 WHERE follower_id = $1)::int AS following
+        `, [profile.id]);
+
+        return res.json({ ...profile, ...counts.rows[0] });
+
+    } catch (error) {
+        req.logger.error('getProfile failed', { username, error });
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+}
+
+async function followUser(req, res) {
+    const followerId = Number(req.user?.sub);
+    const username = String(req.params.username || '').toLowerCase();
+
+    try {
+        const target = await pool.query(`
+            SELECT id, state
+            FROM users
+            WHERE username = $1
+        `, [username]);
+
+        if (target.rowCount !== 1) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const followingId = Number(target.rows[0].id);
+
+        if (followingId === followerId) {
+            return res.status(400).json({
+                error: 'You cannot follow yourself'
+            });
+        }
+
+        if (target.rows[0].state === 'PRIVATE') {
+            return res.status(403).json({
+                error: 'You cannot follow a private profile'
+            });
+        }
+
+        await pool.query(`
+            INSERT INTO follows (follower_id, following_id)
+            VALUES ($1, $2)
+            ON CONFLICT (follower_id, following_id) DO NOTHING
+        `, [followerId, followingId]);
+
+        return res.status(201).json({ message: 'User followed' });
+
+    } catch (error) {
+        req.logger.error('followUser failed', { username, error });
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+}
+
+async function unfollowUser(req, res) {
+    const followerId = Number(req.user?.sub);
+    const username = String(req.params.username || '').toLowerCase();
+
+    try {
+        const target = await pool.query(`
+            SELECT id FROM users WHERE username = $1
+        `, [username]);
+
+        if (target.rowCount !== 1) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        const result = await pool.query(`
+            DELETE FROM follows
+            WHERE follower_id = $1 AND following_id = $2
+        `, [followerId, target.rows[0].id]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                error: 'You are not following this user'
+            });
+        }
+
+        return res.json({ message: 'User unfollowed' });
+
+    } catch (error) {
+        req.logger.error('unfollowUser failed', { username, error });
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+}
+
+async function getFollowers(req, res) {
+    const userId = Number(req.user?.sub);
+
+    try {
+        const result = await pool.query(`
+            SELECT u.id, u.username, u.pfp_url
+            FROM follows f
+            JOIN users u ON u.id = f.follower_id
+            WHERE f.following_id = $1
+            ORDER BY u.username
+        `, [userId]);
+
+        return res.json(result.rows);
+
+    } catch (error) {
+        req.logger.error('getFollowers failed', { userId, error });
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+}
+
+async function getFollowing(req, res) {
+    const userId = Number(req.user?.sub);
+
+    try {
+        const result = await pool.query(`
+            SELECT u.id, u.username, u.pfp_url
+            FROM follows f
+            JOIN users u ON u.id = f.following_id
+            WHERE f.follower_id = $1
+            ORDER BY u.username
+        `, [userId]);
+
+        return res.json(result.rows);
+
+    } catch (error) {
+        req.logger.error('getFollowing failed', { userId, error });
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+}
+
+async function patchMyReview(req, res) {
+    const userId = Number(req.user?.sub);
+    const userMangaId = Number(req.params.userMangaId);
+
+    if (!Number.isSafeInteger(userMangaId) || userMangaId <= 0) {
+        return res.status(400).json({
+            error: 'Invalid user manga ID'
+        });
+    }
+
+    const { rating, comment, reviewComment } = req.body || {};
+
+    const hasRating = rating !== undefined;
+    const hasComment = comment !== undefined || reviewComment !== undefined;
+
+    if (!hasRating && !hasComment) {
+        return res.status(400).json({
+            error: 'No review fields provided'
+        });
+    }
+
+    const updates = [];
+    const values = [];
+
+    if (hasRating) {
+        if (
+            rating !== null &&
+            (
+                typeof rating !== 'number' ||
+                !Number.isFinite(rating) ||
+                rating < 1 ||
+                rating > 10 ||
+                !Number.isInteger(rating * 10)
+            )
+        ) {
+            return res.status(400).json({
+                error: 'Rating must be between 1 and 10, with at most one decimal place'
+            });
+        }
+
+        values.push(rating);
+        updates.push(`rating = $${values.length}`);
+    }
+
+    if (hasComment) {
+        const commentValue = comment !== undefined
+            ? comment
+            : reviewComment;
+
+        if (
+            commentValue !== null &&
+            (
+                typeof commentValue !== 'string' ||
+                commentValue.length > 2000
+            )
+        ) {
+            return res.status(400).json({
+                error: 'Comment must be null or a string of up to 2000 characters'
+            });
+        }
+
+        values.push(commentValue);
+        updates.push(`comment = $${values.length}`);
+    }
+
+    values.push(userMangaId, userId);
+
+    try {
+        const result = await pool.query(`
+            UPDATE ratings r
+            SET ${updates.join(', ')}
+            FROM user_manga um
+            WHERE r.user_manga_id = um.id
+            AND um.id = $${values.length - 1}
+            AND um.user_id = $${values.length}
+            RETURNING r.id, r.user_manga_id, r.rating, r.comment
+        `, values);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                error: 'Review not found in your collection'
+            });
+        }
+
+        return res.json(result.rows[0]);
+
+    } catch (error) {
+        req.logger.error('patchMyReview failed', {
+            userMangaId,
+            userId,
+            error: error.message
+        });
+
+        return res.status(500).json({
+            error: 'Failed to update review'
+        });
+    }
+}
+
+async function deleteMyReview(req, res) {
+    const userId = Number(req.user?.sub);
+    const userMangaId = Number(req.params.userMangaId);
+
+    if (!Number.isSafeInteger(userMangaId) || userMangaId <= 0) {
+        return res.status(400).json({
+            error: 'Invalid user manga ID'
+        });
+    }
+
+    try {
+        const result = await pool.query(`
+            DELETE FROM ratings r
+            USING user_manga um
+            WHERE r.user_manga_id = um.id
+            AND um.id = $1
+            AND um.user_id = $2
+            RETURNING r.id
+        `, [userMangaId, userId]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                error: 'Review not found in your collection'
+            });
+        }
+
+        return res.json({
+            message: 'Review removed successfully'
+        });
+
+    } catch (error) {
+        req.logger.error('deleteMyReview failed', {
+            userMangaId,
+            userId,
+            error: error.message
+        });
+
+        return res.status(500).json({
+            error: 'Failed to remove review'
+        });
+    }
+}
+
 module.exports = {
     getUser,
     getMyManga,
     postMyManga,
     postMyReview,
     updateMyManga,
-    deleteMyManga
-}
+    deleteMyManga,
+    getProfile,
+    followUser,
+    unfollowUser,
+    getFollowers,
+    getFollowing,
+    patchMyReview,
+    deleteMyReview
+};
